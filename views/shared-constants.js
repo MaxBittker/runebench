@@ -66,6 +66,8 @@ const MODEL_CONFIG = {
   'haiku':    { displayName: 'Claude Haiku 4.5',   shortName: 'Haiku 4.5',  color: '#e06090', order: 7, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2025-10-15' },
   'codex':    { displayName: 'Codex CLI 5.2',       shortName: 'Codex 5.2', color: '#10a37f', order: 8, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2025-12-11' },
   'codex53':  { displayName: 'Codex CLI 5.3',       shortName: 'Codex 5.3', color: '#0d8c6b', order: 9, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-02-05' },
+  'gpt63astra': { displayName: 'GPT-6.3 Astra',     shortName: 'GPT-6.3 Astra', color: '#000d08', order: 9.28, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-12-11' },
+  'gpt63astra-high': { displayName: 'GPT-6.3 Astra high', shortName: 'GPT-6.3 Astra hi', color: '#02241a', order: 9.281, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-12-11' },
   'gpt62astra': { displayName: 'GPT-6.2 Astra',     shortName: 'GPT-6.2 Astra', color: '#001a11', order: 9.29, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62astra-high': { displayName: 'GPT-6.2 Astra high', shortName: 'GPT-6.2 Astra hi', color: '#03301f', order: 9.291, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62astra-xhigh': { displayName: 'GPT-6.2 Astra xhigh', shortName: 'GPT-6.2 Astra xh', color: '#06452e', order: 9.292, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },

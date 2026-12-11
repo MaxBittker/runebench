@@ -8,6 +8,7 @@ import { makeLabelPlugin } from './scatter-labels.js';
 // no "xh" text appears. (Release date is shared between base and xh.)
 const XH_TO_BASE = {
   'opus5-xhigh': 'opus5',
+  'gpt63astra-high': 'gpt63astra',
   'gpt62astra-high': 'gpt62astra',
   'gpt62astra-xhigh': 'gpt62astra',
   'gpt62sol-high': 'gpt62sol',

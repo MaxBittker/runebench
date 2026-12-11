@@ -32,6 +32,8 @@ codex|openai/gpt-5.4|gpt54
 codex|openai/gpt-5.4-mini|gpt54mini
 codex|openai/gpt-5.4-nano|gpt54nano
 codex|openai/gpt-5.5|gpt55
+codex|openai/gpt-6.3-astra|gpt63astra
+codex|openai/gpt-6.3-astra|gpt63astra-high
 codex|openai/gpt-6.2-astra|gpt62astra
 codex|openai/gpt-6.2-sol|gpt62sol
 codex|openai/gpt-6.2-astra|gpt62astra-high
@@ -134,7 +136,7 @@ while [[ $# -gt 0 ]]; do
     -h|--help)
       echo "Usage: run-skills-30m.sh [-m model] [-s skill] [-k trials]"
       echo ""
-      echo "Models: opus47, opus, opus45, sonnet5, sonnet46, sonnet45, haiku, codex, codex53, gpt55, gpt62astra, gpt62sol, gpt6astra, gpt61sol, gpt61terra, gpt6sol, gpt6luna, gpt56, gpt54, gpt54mini, gpt54nano, gemini, gemini31, geminiflash, gemini35flash, gemini35flash-high, glm, kimi, qwen35 (default: all)"
+      echo "Models: opus47, opus, opus45, sonnet5, sonnet46, sonnet45, haiku, codex, codex53, gpt55, gpt63astra, gpt62astra, gpt62sol, gpt6astra, gpt61sol, gpt61terra, gpt6sol, gpt6luna, gpt56, gpt54, gpt54mini, gpt54nano, gemini, gemini31, geminiflash, gemini35flash, gemini35flash-high, glm, kimi, qwen35 (default: all)"
       echo "Skills: attack, defence, strength, hitpoints, ranged, prayer, magic,"
       echo "        woodcutting, fishing, mining, cooking, fletching, crafting,"
       echo "        smithing, firemaking, thieving (default: all sixteen)"
@@ -170,7 +172,7 @@ TOTAL_FAILED=0
 for model_name in $SELECTED_MODELS; do
   entry=$(lookup_model "$model_name" "$ALL_MODELS")
   if [ -z "$entry" ]; then
-    echo "Unknown model: $model_name (available: opus, opus45, sonnet46, sonnet45, haiku, codex, codex53, gpt55, gpt62astra, gpt62sol, gpt6astra, gpt61sol, gpt61terra, gpt6sol, gpt6luna, gpt56, gpt54, gpt54mini, gpt54nano, gemini, gemini31, geminiflash, gemini35flash, gemini35flash-high, glm, kimi, qwen35)"
+    echo "Unknown model: $model_name (available: opus, opus45, sonnet46, sonnet45, haiku, codex, codex53, gpt55, gpt63astra, gpt62astra, gpt62sol, gpt6astra, gpt61sol, gpt61terra, gpt6sol, gpt6luna, gpt56, gpt54, gpt54mini, gpt54nano, gemini, gemini31, geminiflash, gemini35flash, gemini35flash-high, glm, kimi, qwen35)"
     exit 1
   fi
 
@@ -221,6 +223,16 @@ for model_name in $SELECTED_MODELS; do
       # MEDIUM (codex catalog default_reasoning_level is low). Pinned
       # explicitly since harbor's codex default is high.
       MODEL_EXTRA_ARGS="--ak run_timeout_sec=1900 --ak reasoning_effort=medium"
+      ;;
+    gpt63astra)
+      # GPT-6.3 Astra (2026-12-11): base row is MEDIUM, which is also the
+      # codex catalog default_reasoning_level for this model. Pinned
+      # explicitly since harbor's codex default is high. Needs codex-cli
+      # >= 0.177 to resolve the slug (sandbox installs @latest).
+      MODEL_EXTRA_ARGS="--ak run_timeout_sec=1900 --ak reasoning_effort=medium"
+      ;;
+    gpt63astra-high)
+      MODEL_EXTRA_ARGS="--ak run_timeout_sec=1900 --ak reasoning_effort=high"
       ;;
     gpt62astra|gpt62sol)
       # GPT-6.2 Astra / Sol (2026-11-17): same convention as gpt61sol — base
@@ -285,7 +297,7 @@ for model_name in $SELECTED_MODELS; do
   # (check exp: it is NOT refreshed inside the sandbox).
   CODEX_AUTH_FILE=""
   case "$model_name" in
-    codex53|gpt62astra|gpt62sol|gpt62astra-high|gpt62sol-high|gpt62astra-xhigh|gpt62sol-xhigh|gpt6astra|gpt6astra-high|gpt61sol|gpt61sol-low|gpt61sol-high|gpt61terra|gpt6sol|gpt6sol-high|gpt6luna|gpt6luna-high)
+    codex53|gpt63astra|gpt63astra-high|gpt62astra|gpt62sol|gpt62astra-high|gpt62sol-high|gpt62astra-xhigh|gpt62sol-xhigh|gpt6astra|gpt6astra-high|gpt61sol|gpt61sol-low|gpt61sol-high|gpt61terra|gpt6sol|gpt6sol-high|gpt6luna|gpt6luna-high)
       CODEX_AUTH_FILE="$HOME/.codex/auth.json" ;;
     gpt55)
       CODEX_AUTH_FILE="$REPO_ROOT/agents/auth.json" ;;
