@@ -135,9 +135,10 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // from 6.1 Sol. Cache write 1.25x (30m tier). Long-context (>272K) 2x/1.5x
   // not modelled.
   gpt62astra:   { input: 8e-6,    cachedInput: 0.4e-6,   cacheWrite: 10e-6,    output: 40e-6 },
-  // gpt-6.3-astra, released 2026-12-11: launch-day reports put it at the
-  // 6.2 Astra card ($8 / $0.40 cache read / $40 out); cache write assumed
-  // 1.25x like 6.2. Not yet checked against OpenAI's pricing page.
+  // gpt-6.3-astra, released 2026-12-11 (developers.openai.com/api/docs/pricing,
+  // checked 2026-12-11): identical to the 6.2 Astra card — $8 / $0.40 cache
+  // read / $10 cache write (30m tier) / $40 out. Long-context (>272K) 2x/1.5x
+  // not modelled.
   gpt63astra:   { input: 8e-6,    cachedInput: 0.4e-6,   cacheWrite: 10e-6,    output: 40e-6 },
   gpt62sol:     { input: 2e-6,    cachedInput: 0.1e-6,   cacheWrite: 2.5e-6,   output: 10e-6 },
   gpt56:        { input: 5e-6,    cachedInput: 0.5e-6,   cacheWrite: 6.25e-6,  output: 30e-6 },
