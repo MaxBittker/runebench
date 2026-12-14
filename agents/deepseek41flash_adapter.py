@@ -51,3 +51,30 @@ class DeepSeek41Flash1017OpenCode(DeepSeek41FlashOpenCode):
     @staticmethod
     def name() -> str:
         return "deepseek41flash1017-opencode"
+
+
+# ── 1214 checkpoint (2026-12-14): default (unset = high) + max ─────────────
+# Probe 2026-12-14 on the first-party pin: max honored (~2x reasoning tokens
+# vs unset on a mid-difficulty prompt, 390-580 vs ~220). Same list price as
+# 1017 ($0.15/$0.60, cache read $0.003; 2x in weekday UTC peak windows).
+_PIN = {"order": ["deepseek"], "allow_fallbacks": False}
+
+
+class DeepSeek41Flash1214OpenCode(DeepSeek41FlashOpenCode):
+    _default_model = "openrouter/deepseek/deepseek-v4.1-flash-1214"
+    _log_prefix = "deepseek41flash1214"
+    _log_file = "opencode-deepseek41flash1214.txt"
+
+    @staticmethod
+    def name() -> str:
+        return "deepseek41flash1214-opencode"
+
+
+class DeepSeek41Flash1214MaxOpenCode(DeepSeek41Flash1214OpenCode):
+    _model_options = {"provider": _PIN, "reasoning": {"effort": "max"}}
+    _log_prefix = "deepseek41flash1214-max"
+    _log_file = "opencode-deepseek41flash1214-max.txt"
+
+    @staticmethod
+    def name() -> str:
+        return "deepseek41flash1214-max-opencode"

@@ -26,6 +26,7 @@ const XH_TO_BASE = {
   'gpt55-apikey': 'gpt55',
   'gemini35flash-high': 'gemini35flash',
   'haiku55-high': 'haiku55',
+  'deepseek41flash1214-max': 'deepseek41flash1214',
 };
 
 // Models left off this chart. The earliest model plotted is always on the

@@ -246,6 +246,10 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // deepseek-v4.1-flash-1017 snapshot (2026-10-17), same first-party pin + list price. DeepSeek
   // doubles it in weekday UTC peak windows; the 2026-10-17 run was a Saturday (flat rate).
   deepseek41flash1017: { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
+  // deepseek-v4.1-flash-1214 checkpoint (2026-12-14), same first-party pin + list price; -max = reasoning.effort max.
+  // Weekday UTC peak windows (01-04, 06-10) bill 2x; the 2026-12-14 runs started ~17:00 UTC Monday (off-peak).
+  deepseek41flash1214: { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
+  'deepseek41flash1214-max': { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
   // GPT-4o 2024-08-06 snapshot, OpenAI first-party via OpenRouter (rates declared in gpt4o_adapter.py).
   gpt4o:        { input: 2.5e-6,  cachedInput: 1.25e-6,  cacheWrite: 2.5e-6,   output: 10e-6 },
   // mistralai/mistral-large-4-0 via OpenRouter (Mistral endpoint), open-weight release (2026-10-29;
@@ -426,6 +430,7 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'openrouter/deepseek/deepseek-v4-flash-0731': 'deepseekflash0731',
   'openrouter/deepseek/deepseek-v4.1-flash': 'deepseek41flash',
   'openrouter/deepseek/deepseek-v4.1-flash-1017': 'deepseek41flash1017',
+  'openrouter/deepseek/deepseek-v4.1-flash-1214': 'deepseek41flash1214',
   'openrouter/openai/gpt-4o-2024-08-06': 'gpt4o',
   'openrouter/mistralai/mistral-large-4-0': 'mistrallarge4oss',
   'openrouter/moonshotai/kimi-k2.6':   'kimi26',

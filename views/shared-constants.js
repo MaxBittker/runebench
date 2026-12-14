@@ -117,6 +117,8 @@ const MODEL_CONFIG = {
   'deepseekflash0731': { displayName: 'DeepSeek V4 Flash 0731', shortName: 'DS Flash 0731', color: '#6b85f0', order: 12.86, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-07-31' },
   'deepseek41flash': { displayName: 'DeepSeek V4.1 Flash', shortName: 'DS V4.1 Flash', color: '#3a56d4', order: 12.87, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-09-10' },
   'deepseek41flash1017': { displayName: 'DeepSeek V4.1 Flash 1017', shortName: 'DS V4.1 Flash 1017', color: '#2440b8', order: 12.88, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-10-17' },
+  'deepseek41flash1214': { displayName: 'DeepSeek V4.1 Flash 1214', shortName: 'DS V4.1 Flash 1214', color: '#1a2f8f', order: 12.89, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-12-14' },
+  'deepseek41flash1214-max': { displayName: 'DeepSeek V4.1 Flash 1214 max', shortName: 'DS 1214 max', color: '#0f1f6b', order: 12.891, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-12-14' },
   'qwen35':   { displayName: 'Qwen3.5 35B',     shortName: 'Qwen3.5 35B', color: '#818cf8', order: 14, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-02-16' },
   'qwen3max': { displayName: 'Qwen3 Max',       shortName: 'Qwen3 Max',   color: '#a5b4fc', order: 15, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2025-09-23' },
   'qwen37max': { displayName: 'Qwen3.7 Max',    shortName: 'Qwen3.7 Max', color: '#4f46e5', order: 15.5, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-05-21' },
