@@ -6,8 +6,13 @@
  * pricing table from shared/pricing.ts so the UI and extractors agree.
  *
  * Walks a jobs directory, reads each trial's result.json + trajectory.json,
- * computes cost from n_input_tokens / n_cache_tokens / n_output_tokens, and
- * writes cost_usd back in-place when it's missing (or when --force is set).
+ * computes cost, and writes cost_usd back in-place when it's missing (or when
+ * --force is set).
+ *
+ * claude-code trials are costed per API request from Claude Code's own session logs
+ * (shared/claude-usage.ts), and their token totals are rewritten to match; Harbor's
+ * originals are kept under agent_result.harbor_tokens. Everything else uses
+ * n_input_tokens / n_cache_tokens / n_output_tokens.
  *
  * OpenCode-run trials already have cost_usd filled in (OpenCode reports it per
  * step). This script primarily helps claude-code, codex, and gemini-cli runs.
@@ -24,7 +29,8 @@
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { computeCost, getPricing, MODEL_PRICING, HARBOR_MODEL_PRICING } from '../shared/pricing';
+import { computeClaudeCost, computeCost, MODEL_PRICING, HARBOR_MODEL_PRICING } from '../shared/pricing';
+import { readClaudeRequests } from '../shared/claude-usage';
 
 // ── CLI args ────────────────────────────────────────────────────────
 let jobsDir = join(process.cwd(), 'jobs');
@@ -48,68 +54,21 @@ function resolvePricingKey(modelName: string): string | null {
 }
 
 /**
- * Read cost-relevant data from a trial's agent/trajectory.json:
- *   - cacheWriteTokens: summed `cache_creation_input_tokens` (claude-code surfaces
- *     these; Harbor's n_input_tokens / n_cache_tokens omit them entirely).
- *   - perStepCost: summed `steps[].metrics.cost_usd` — OpenCode reports the real
- *     provider cost per step (already includes cache-write premiums). This is the
- *     authoritative cost for OpenCode runs, which do NOT expose a write-token
- *     breakdown we could reconstruct.
+ * Summed `steps[].metrics.cost_usd` from agent/trajectory.json. OpenCode reports the
+ * real provider cost per step (cache-write premiums included), so this is the
+ * authoritative cost for OpenCode runs.
  */
-function readTrajectoryCostData(trialDir: string): { cacheWriteTokens: number; perStepCost: number } {
+function readPerStepCost(trialDir: string): number {
   const trajPath = join(trialDir, 'agent', 'trajectory.json');
-  let cacheWriteTokens = 0;
-  let perStepCost = 0;
-  if (!existsSync(trajPath)) return { cacheWriteTokens, perStepCost };
+  if (!existsSync(trajPath)) return 0;
+  let sum = 0;
   try {
-    const traj = JSON.parse(readFileSync(trajPath, 'utf-8'));
-    const walk = (o: any) => {
-      if (Array.isArray(o)) { for (const x of o) walk(x); return; }
-      if (o && typeof o === 'object') {
-        const cw = o.cache_creation_input_tokens;
-        if (typeof cw === 'number') cacheWriteTokens += cw;
-        for (const v of Object.values(o)) walk(v);
-      }
-    };
-    walk(traj.steps ?? traj);
-
-    const steps = traj.steps;
-    if (Array.isArray(steps)) {
-      for (const s of steps) {
-        const c = s?.metrics?.cost_usd;
-        if (typeof c === 'number') perStepCost += c;
-      }
+    const steps = JSON.parse(readFileSync(trajPath, 'utf-8')).steps;
+    for (const s of Array.isArray(steps) ? steps : []) {
+      if (typeof s?.metrics?.cost_usd === 'number') sum += s.metrics.cost_usd;
     }
   } catch {}
-  return { cacheWriteTokens, perStepCost };
-}
-
-/**
- * Cost for models with a longContext tier (haiku55): each trajectory step's
- * metrics is one API request, so the tier is picked per request by its prompt
- * size. Same token conventions as the flat formula — at a single tier it
- * reproduces computeCost on the trial totals exactly.
- */
-function computeTieredTrajectoryCost(trialDir: string, modelName: string): number | null {
-  const trajPath = join(trialDir, 'agent', 'trajectory.json');
-  if (!existsSync(trajPath)) return null;
-  let total = 0;
-  let requests = 0;
-  try {
-    const traj = JSON.parse(readFileSync(trajPath, 'utf-8'));
-    for (const s of traj.steps ?? []) {
-      const m = s?.metrics;
-      if (typeof m?.prompt_tokens !== 'number') continue;
-      const c = computeCost(modelName, m.prompt_tokens, m.cached_tokens ?? 0, m.completion_tokens ?? 0,
-        m.extra?.cache_creation_input_tokens ?? 0, m.prompt_tokens);
-      if (c === null) return null;
-      total += c;
-      requests++;
-    }
-  } catch {
-    return null;
-  }
-  return requests > 0 ? total : null;
+  return sum;
 }
 
 if (!existsSync(jobsDir)) {
@@ -143,7 +102,10 @@ function processTrialDir(trialDir: string) {
   //   gpt56*-fast     — codex service_tier="fast" (premium-speed serving).
   //   opus55(-xhigh)  — 2026-09-18 pre-GA runs of claude-opus-5-5 under its
   //                     pre-release harbor id; priced at the GA rate card.
+  //   opus5(-low|-medium|-xhigh) — pre-GA runs of claude-opus-5, likewise.
+  const harborModel = modelName;
   if (/[/-]opus5-fast-/.test(trialDir)) modelName = 'opus5-fast';
+  if (/[/-]opus5(?:-(?:low|medium|xhigh))?-\d{8}-/.test(trialDir)) modelName = 'opus5';
   if (/[/-]opus55(?:-xhigh)?-\d{8}-/.test(trialDir)) modelName = 'opus55';
   const gpt56Fast = /[/-](gpt56(?:terra|luna)?)-fast-/.exec(trialDir);
   if (gpt56Fast) modelName = `${gpt56Fast[1]}-fast`;
@@ -153,8 +115,9 @@ function processTrialDir(trialDir: string) {
   const cacheTokens = ar.n_cache_tokens || 0;
   const outputTokens = ar.n_output_tokens || 0;
 
-  // Cache-write tokens + OpenCode's real per-step cost both live in trajectory.json.
-  const { cacheWriteTokens, perStepCost } = readTrajectoryCostData(trialDir);
+  const claudeRequests =
+    result.agent_info?.name === 'claude-code' ? readClaudeRequests(trialDir) : [];
+  const perStepCost = readPerStepCost(trialDir);
 
   if (inputTokens === 0 && outputTokens === 0 && perStepCost === 0) {
     skippedNoTokens++;
@@ -162,19 +125,16 @@ function processTrialDir(trialDir: string) {
   }
 
   // Cost source priority:
-  //   1. claude-code (Anthropic) — flat formula + cache-write tokens at 1.25× rate.
-  //   2. OpenCode — trust its real per-step cost (already includes write premiums).
-  //   3. OpenAI/Gemini-cli — flat formula (no write premium, no write bucket).
+  //   1. claude-code: per request from its session logs.
+  //   2. OpenCode: its real per-step cost.
+  //   3. codex / gemini-cli: flat formula on the trial totals.
   let cost: number | null;
-  if (cacheWriteTokens > 0) {
-    cost = computeCost(modelName, inputTokens, cacheTokens, outputTokens, cacheWriteTokens);
+  if (claudeRequests.length > 0) {
+    cost = computeClaudeCost(modelName, harborModel, claudeRequests);
   } else if (perStepCost > 0) {
     cost = perStepCost;
   } else {
     cost = computeCost(modelName, inputTokens, cacheTokens, outputTokens);
-  }
-  if (cost !== null && getPricing(modelName)?.longContext) {
-    cost = computeTieredTrajectoryCost(trialDir, modelName) ?? cost;
   }
   if (cost === null) {
     skippedNoPricing++;
@@ -189,7 +149,15 @@ function processTrialDir(trialDir: string) {
   let dirty = false;
   if (ar.cost_usd == null || forceThis) {
     ar.cost_usd = Math.round(cost * 1_000_000) / 1_000_000;
-    if (cacheWriteTokens > 0) ar.n_cache_write_tokens = cacheWriteTokens;
+    if (claudeRequests.length > 0) {
+      const sum = (f: (r: (typeof claudeRequests)[number]) => number) =>
+        claudeRequests.reduce((n, r) => n + f(r), 0);
+      ar.harbor_tokens ??= { input: inputTokens, cache: cacheTokens, output: outputTokens };
+      ar.n_input_tokens = sum((r) => r.input + r.cacheRead + r.cacheWrite5m + r.cacheWrite1h);
+      ar.n_cache_tokens = sum((r) => r.cacheRead);
+      ar.n_cache_write_tokens = sum((r) => r.cacheWrite5m + r.cacheWrite1h);
+      ar.n_output_tokens = sum((r) => r.output);
+    }
     result.agent_result = ar;
     dirty = true;
   }

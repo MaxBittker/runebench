@@ -16,16 +16,18 @@
  *   - views/graph-gold.html, app/components/CostTable.js (display)
  */
 
+import type { ClaudeRequestUsage } from './claude-usage';
+
 export interface ModelPricing {
   /** USD per input token (non-cached). */
   input: number;
   /** USD per cached-input token (cache READ). */
   cachedInput: number;
   /**
-   * USD per cache-WRITE (creation) token. Anthropic bills 5-min cache writes at
-   * 1.25× base input; OpenAI/Gemini have no separate write premium (writes are
-   * counted as normal input and these providers don't report a write bucket), so
-   * for them this equals `input` and is inert.
+   * USD per cache-WRITE (creation) token, for reference. Anthropic costs don't read
+   * this: computeClaudeCost prices each write by its actual cache lifetime (5-min
+   * 1.25× input, 1h 2× input). OpenAI/Gemini writes are counted as normal input
+   * (no write bucket is reported), so for them it is inert.
    */
   cacheWrite: number;
   /** USD per output token. */
@@ -33,7 +35,7 @@ export interface ModelPricing {
   /**
    * Long-context rate card: a request whose prompt (input + cache reads + cache
    * writes) exceeds `thresholdTokens` bills ALL its tokens at these rates. Needs
-   * per-request token counts — see computeCost's `promptTokens`.
+   * per-request token counts, so only computeClaudeCost applies it.
    */
   longContext?: { thresholdTokens: number; input: number; cachedInput: number; cacheWrite: number; output: number };
 }
@@ -64,8 +66,6 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // fast rates (read 0.1x, 5-min write 1.25x). Fast runs share the harbor model
   // id 'anthropic/claude-opus-5' with standard runs — postprocess-costs keys
   // the fast row off the '-opus5-fast-' job-dir token instead.
-  // cost_usd is baked into jobs/: -low/-xhigh at the correct 2×
-  // rate; base/-medium at 1.25× (~12% cache-write undercount).
   opus5:        { input: 5e-6,    cachedInput: 0.5e-6,   cacheWrite: 6.25e-6,  output: 25e-6 },
   // opus5-fast ran via subscription OAuth (run-claude-oauth-30m.sh + CLAUDE_FAST=1),
   // which writes the 1h cache bucket → cacheWrite = 2× fast input, not 5-min 1.25×.
@@ -466,34 +466,56 @@ export function getPricing(modelKey: string): ModelPricing | null {
 }
 
 /**
- * Compute USD cost from a token breakdown. Returns null if pricing unknown.
+ * Compute USD cost from trial-level token totals. Returns null if pricing unknown.
  *
- * Token conventions (as recorded by Harbor):
- *   - `inputTokens` (n_input_tokens) is the cache-INCLUSIVE prompt total, i.e.
- *     base input + cache READS. For Anthropic it EXCLUDES cache-creation tokens.
+ *   - `inputTokens` (n_input_tokens) is the whole prompt, cache reads included.
  *   - `cacheTokens` (n_cache_tokens) is cache READS only.
- *   - `cacheWriteTokens` (cache_creation_input_tokens) is billed ON TOP of
- *     inputTokens — Anthropic does not fold writes into n_input_tokens.
+ *
+ * Not for claude-code trials: use computeClaudeCost, which prices cache writes and
+ * long-context tiers per request.
  */
 export function computeCost(
   modelKey: string,
   inputTokens: number,
   cacheTokens: number,
   outputTokens: number,
-  cacheWriteTokens: number = 0,
-  /** Prompt size of a SINGLE request — selects the longContext tier when set. */
-  promptTokens?: number,
 ): number | null {
-  const base = getPricing(modelKey);
-  if (!base) return null;
-  if (base.input === 0 && base.output === 0) return null; // not yet priced
-  const lc = base.longContext;
-  const p = lc && promptTokens != null && promptTokens > lc.thresholdTokens ? lc : base;
+  const p = getPricing(modelKey);
+  if (!p) return null;
+  if (p.input === 0 && p.output === 0) return null; // not yet priced
   const nonCached = Math.max(0, inputTokens - cacheTokens);
-  return (
-    nonCached * p.input +
-    cacheTokens * p.cachedInput +
-    cacheWriteTokens * p.cacheWrite +
-    outputTokens * p.output
-  );
+  return nonCached * p.input + cacheTokens * p.cachedInput + outputTokens * p.output;
+}
+
+const stripClaudeId = (m: string) =>
+  m.replace(/^anthropic\//, '').replace(/\[1m\]$/, '').replace(/-\d{8}$/, '');
+
+/**
+ * USD cost of a claude-code trial from its individual API requests.
+ *
+ * `trialKey` prices the trial's own model (`trialModel`, the Harbor model id); requests
+ * served by another known Claude model (subagents, refusal fallbacks) use that model's
+ * card. Returns null if pricing is unknown.
+ */
+export function computeClaudeCost(
+  trialKey: string,
+  trialModel: string,
+  requests: ClaudeRequestUsage[],
+): number | null {
+  const own = getPricing(trialKey);
+  if (!own || (own.input === 0 && own.output === 0)) return null;
+  let total = 0;
+  for (const r of requests) {
+    const model = stripClaudeId(r.model);
+    const base = model === stripClaudeId(trialModel) ? own : getPricing(`anthropic/${model}`) ?? own;
+    const prompt = r.input + r.cacheRead + r.cacheWrite5m + r.cacheWrite1h;
+    const p = base.longContext && prompt > base.longContext.thresholdTokens ? base.longContext : base;
+    total +=
+      r.input * p.input +
+      r.cacheRead * p.cachedInput +
+      r.cacheWrite5m * p.input * 1.25 +
+      r.cacheWrite1h * p.input * 2 +
+      r.output * p.output;
+  }
+  return total;
 }
