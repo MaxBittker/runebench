@@ -184,7 +184,15 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // Gemini 4 Neon (gemini-4-neon, GA 2026-11-18; ran pre-GA as gemini-4-cobalt-eap): standard paid
   // tier $3/$15, cached input $0.15, implicit caching only (no cache-write charge).
   'gemini4neon-agy': { input: 3e-6, cachedInput: 0.15e-6, cacheWrite: 3e-6, output: 15e-6 },
+  // Gemini 4 Carbon EAP: price unknown — Argon regular card as a stand-in (keep in sync w/ gemini_oc_adapter.py)
+  'gemini4carbon-agy-high': { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 }, // Carbon EAP high via agy — Argon card stand-in
+  'gemini4carbon-agy': { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 }, // Carbon EAP via agy subscription — Argon card stand-in
+  gemini4carbon:     { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 },
   gemini4argon:      { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 },
+  // Gemini Helium (gemini-helium, GA 2026-12-18), run via agy on the consumer subscription
+  // (billed $0); shown at Google's standard paid tier $1.50/$7.50, cached $0.075, implicit
+  // caching only (no write charge). Keep in sync with _PRICE_CARDS in agents/agy_adapter.py.
+  'geminihelium-agy': { input: 1.5e-6, cachedInput: 0.075e-6, cacheWrite: 1.5e-6, output: 7.5e-6 },
   // Reflection Beam-1.0-501B-A23B, run direct on api.reflection.ai (no public
   // rate card). Priced at OpenRouter's default route, 2026-10-19
   // (reflection/beam-1.0-501b-a23b → CoreWeave fp4): $0.30/$1.00 per 1M, cache
@@ -322,6 +330,11 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // cache-write premium → cacheWrite = input (inert). Keep in sync with the
   // per-1M `cost` block in agents/inkling2small_adapter.py.
   inkling2small: { input: 0.3e-6,   cachedInput: 0.03e-6,  cacheWrite: 0.3e-6,    output: 1.0e-6 },
+  // thinkingmachines/Inkling-2-Mini:peft:262144, Tinker direct, 2026-11-20.
+  // No serverless row on the models page yet (endpoint serves it anyway);
+  // training-table prefill/sample: $0.15/$0.50 per 1M, cached $0.015. Keep
+  // in sync with agents/inkling2mini_adapter.py.
+  inkling2mini:  { input: 0.15e-6,  cachedInput: 0.015e-6, cacheWrite: 0.15e-6,   output: 0.5e-6 },
   // poolside/laguna-s-2.1, OpenRouter (Poolside bf16, the model's only provider)
   // 2026-07-22. $0.10/$0.20 per 1M; cache read $0.01/1M. No cache-write premium
   // → cacheWrite = input (inert). Keep in sync with the per-1M `cost` block in
@@ -346,6 +359,9 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // $0.834/$2.501 ($0.042). Stored at the 16–24h rate the first sweep ran in.
   // Keep in sync with agents/hy4_adapter.py.
   hy4preview:      { input: 0.7506e-6, cachedInput: 0.0378e-6, cacheWrite: 0.7506e-6, output: 2.2509e-6 },
+  // amazon/ergo-1.0, OpenRouter pinned to Amazon Bedrock 2026-12-01 ($1/$3,
+  // cache read $0.03). Keep in sync with agents/ergo_adapter.py.
+  ergo:            { input: 1e-6,    cachedInput: 0.03e-6, cacheWrite: 1e-6,    output: 3e-6 },
 };
 
 /** By Harbor model ID (provider/name). Aliased to MODEL_PRICING entries. */
@@ -403,6 +419,10 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'google/gemini-4-cobalt-eap':         'gemini4neon-agy',
   'google/gemini-4-neon':               'gemini4neon-agy',
   'openrouter/google/gemini-4-argon':   'gemini4argon',
+  'google/gemini-helium-high':         'geminihelium-agy',
+  'google/gemini-4-carbon-eap':         'gemini4carbon',
+  'google/gemini-4-carbon-medium':      'gemini4carbon-agy',
+  'google/gemini-4-carbon-high':        'gemini4carbon-agy-high',
   'reflection/Beam-1.0-501B-A23B':     'beam',
   'google/gemini-3.5-flash-lite':      'gemini35flashlite',
   'gemini/gemini-3-pro-preview':       'gemini',
@@ -450,11 +470,13 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'meta/muse-spark-1.1':               'muse',
   'openrouter/thinkingmachines/inkling': 'inkling',
   'tinker/thinkingmachines/Inkling-2-Small:peft:262144': 'inkling2small',
+  'tinker/thinkingmachines/Inkling-2-Mini:peft:262144': 'inkling2mini',
   'openrouter/poolside/laguna-s-2.1':  'laguna',
   'openrouter/meta/muse-spark-open':   'musesparkopen',
   'openrouter/nvidia/nemotron-3-ultra-550b-a55b': 'nemotron3ultra',
   'openrouter/nvidia/nemotron-3.5-super-vl':      'nemotron35super',
   'openrouter/tencent/hy4-preview':               'hy4preview',
+  'openrouter/amazon/ergo-1.0':                   'ergo',
 };
 
 /** Look up pricing by either internal label or Harbor model ID. */

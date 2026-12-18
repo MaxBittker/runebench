@@ -410,6 +410,32 @@ configure_model_env() {
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'gemini4argon_adapter:Gemini4ArgonOpenCode'"
       ;;
+    agy)
+      # Antigravity CLI on the consumer Antigravity subscription (OAuth, no API
+      # key). The sign-in lives in the macOS keychain (go-keyring, service
+      # "gemini", account "antigravity") — run `agy` once and sign in first.
+      # The decoded token JSON is shipped as AGY_OAUTH_TOKEN_B64; agy_adapter
+      # installs it as ~/.gemini/antigravity-cli/antigravity-oauth-token (agy's
+      # no-D-Bus file storage) and agy refreshes it in-sandbox.
+      # Off-laptop (e.g. the nanny box, no keychain): pre-set AGY_OAUTH_TOKEN_B64
+      # or drop the base64 JSON in ~/.config/agy-bench/oauth-token.b64 (0600).
+      if [ -z "${AGY_OAUTH_TOKEN_B64:-}" ]; then
+        local agy_raw=""
+        if [ -f "$HOME/.config/agy-bench/oauth-token.b64" ]; then
+          agy_raw="$(cat "$HOME/.config/agy-bench/oauth-token.b64")"
+        elif command -v security >/dev/null 2>&1; then
+          agy_raw="$(security find-generic-password -s gemini -a antigravity -w 2>/dev/null || true)"
+        fi
+        if [ -z "$agy_raw" ]; then
+          echo "  WARNING: no agy sign-in found (keychain or ~/.config/agy-bench/oauth-token.b64), skipping $model_name"
+          return 1
+        fi
+        AGY_OAUTH_TOKEN_B64="${agy_raw#go-keyring-base64:}"
+      fi
+      export AGY_OAUTH_TOKEN_B64
+      ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'agy_adapter:AgyAdapter'"
+      ;;
     gemini38flash-opencode)
       # OpenRouter (Google first-party endpoints) — Google API keys were all
       # invalid on launch day, see agents/gemini38flash_adapter.py.
@@ -419,6 +445,17 @@ configure_model_env() {
       fi
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'gemini38flash_adapter:Gemini38FlashOpenCode'"
+      ;;
+    gemini4carbon-opencode)
+      # Google API direct — Gemini 4 Carbon EAP, needs GEMINI_API_KEY
+      # The EAP key lives outside .env (export CARBON_GEMINI_API_KEY at launch) and
+      # overrides the .env GEMINI_API_KEY for this harbor process only.
+      if [ -z "${CARBON_GEMINI_API_KEY:-}" ]; then
+        echo "  WARNING: CARBON_GEMINI_API_KEY not set, skipping $model_name"
+        return 1
+      fi
+      ENV_PREFIX="GEMINI_API_KEY=\"\$CARBON_GEMINI_API_KEY\" PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'gemini_oc_adapter:Gemini4CarbonOpenCode'"
       ;;
     gemini37flash-opencode)
       # Google API direct (not OpenRouter) — needs GEMINI_API_KEY.
@@ -453,6 +490,15 @@ configure_model_env() {
       fi
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'laguna_adapter:LagunaOpenCode'"
+      ;;
+    inkling2mini-opencode)
+      # Inkling 2 Mini — Tinker serverless inference direct (TINKER_API_KEY).
+      if [ -z "${TINKER_API_KEY:-}" ]; then
+        echo "  WARNING: TINKER_API_KEY not found in .env, skipping $model_name"
+        return 1
+      fi
+      ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'inkling2mini_adapter:Inkling2MiniOpenCode'"
       ;;
     inkling2small-opencode)
       # Inkling 2 Small — Tinker serverless inference direct (TINKER_API_KEY).
@@ -494,6 +540,14 @@ configure_model_env() {
       fi
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'hy4_adapter:Hy4PreviewOpenCode'"
+      ;;
+    ergo-opencode)
+      if [ -z "${OPENROUTER_API_KEY:-}" ]; then
+        echo "  WARNING: OPENROUTER_API_KEY not found in .env, skipping $model_name"
+        return 1
+      fi
+      ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'ergo_adapter:ErgoOpenCode'"
       ;;
     nemotron35super-opencode)
       if [ -z "${OPENROUTER_API_KEY:-}" ]; then

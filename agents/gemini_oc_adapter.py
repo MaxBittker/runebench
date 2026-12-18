@@ -47,3 +47,34 @@ class Gemini35FlashLiteOpenCode(OpenCodeAdapter):
     @staticmethod
     def name() -> str:
         return "gemini35flashlite-opencode"
+
+
+class Gemini4CarbonOpenCode(OpenCodeAdapter):
+    """Gemini 4 Carbon EAP via the Google API directly.
+
+    Not on models.dev, so OpenCode has
+    no rate card; per-step cost is pinned to the Gemini 4 Argon regular card
+    ($4/$20, cache read $0.20) as a STAND-IN until Carbon pricing is known.
+    Keep in sync with 'gemini4carbon' in shared/pricing.ts.
+    """
+
+    _default_model = "google/gemini-4-carbon-eap"
+    _log_prefix = "gemini4carbon"
+    _log_file = "opencode-gemini4carbon.txt"
+
+    @staticmethod
+    def name() -> str:
+        return "gemini4carbon-opencode"
+
+    def _build_opencode_config(self) -> dict:
+        config = super()._build_opencode_config()
+        models = config["provider"]["google"]["models"]
+        models["gemini-4-carbon-eap"] = {
+            **models.get("gemini-4-carbon-eap", {}),
+            "name": "Gemini 4 Carbon EAP",
+            "reasoning": True,
+            "tool_call": True,
+            "limit": {"context": 1048576, "output": 32768},
+            "cost": {"input": 4, "output": 20, "cache_read": 0.2, "cache_write": 0.375},
+        }
+        return config

@@ -48,6 +48,10 @@ const MODEL_CONFIG = {
   'sonnet4':  { displayName: 'Claude Sonnet 4',   shortName: 'Sonnet 4',    color: '#eb9a78', order: 4.1, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2025-05-22' },
   'gemini':   { displayName: 'Gemini 3 Pro',      shortName: 'Gemini 3 Pro',    color: '#4285f4', order: 5, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2025-11-18' },
   'gemini31': { displayName: 'Gemini 3.1 Pro',    shortName: 'Gemini 3.1 Pro',  color: '#1a57c4', order: 6, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-02-19' },
+  'gemini4carbon-agy-high': { displayName: 'Gemini 4 Carbon high (EAP, Antigravity)', shortName: 'Carbon hi (agy)', color: '#3d1478', order: 6.055, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
+  'gemini4carbon-agy': { displayName: 'Gemini 4 Carbon (EAP, Antigravity)', shortName: 'Carbon (agy)', color: '#5b2fb0', order: 6.06, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
+  'gemini4carbon': { displayName: 'Gemini 4 Carbon (EAP)', shortName: 'Gemini 4 Carbon', color: '#3d1f8a', order: 6.05, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
+  'geminihelium-agy': { displayName: 'Gemini Helium', shortName: 'Gemini Helium', color: '#4c8dff', order: 6.61, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-12-18' },
   'gemini4neon-agy': { displayName: 'Gemini 4 Neon', shortName: 'Gemini 4 Neon', color: '#3d63c9', order: 6.63, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-18' },
   'gemini4argon': { displayName: 'Gemini 4 Argon', shortName: 'Gemini 4 Argon', color: '#0b2f8a', order: 6.1, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-10-13' },
   // Reflection API created=2026-10-04. 30m run 2026-10-20 (rs-bench2, v71) after the org moved to 150k req/min — 1 × 429 total (the 2026-10-19 bench3 run was throttled at 60 req/min). Cost uses OpenRouter's default-route card (shared/pricing.ts).
@@ -141,10 +145,12 @@ const MODEL_CONFIG = {
   'mistrallarge4oss': { displayName: 'Mistral Large 4 (open weights)', shortName: 'Mistral L4 OSS', color: '#ff8205', order: 16.52, icon: VIEWS_BASE + 'model-icons/mistral.svg', releaseDate: '2026-10-29' },
   'inkling':  { displayName: 'Inkling',         shortName: 'Inkling',     color: '#343a40', order: 17, icon: VIEWS_BASE + 'model-icons/thinkingmachines.png', releaseDate: '2026-07-15' },
   'inkling2small': { displayName: 'Inkling 2 Small', shortName: 'Inkling 2 S', color: '#6c757d', order: 17.1, icon: VIEWS_BASE + 'model-icons/thinkingmachines.png', releaseDate: '2026-11-11' },
+  'inkling2mini': { displayName: 'Inkling 2 Mini', shortName: 'Inkling 2 M', color: '#adb5bd', order: 17.2, icon: VIEWS_BASE + 'model-icons/thinkingmachines.png', releaseDate: '2026-11-20' },
   'musesparkopen': { displayName: 'Muse Spark Open', shortName: 'Muse Spark Open', color: '#00a3a3', order: 17.85, icon: VIEWS_BASE + 'model-icons/meta.svg', releaseDate: '2026-10-15' },
   'nemotron3ultra': { displayName: 'Nemotron 3 Ultra', shortName: 'Nemotron 3 Ultra', color: '#76b900', order: 19.2, icon: VIEWS_BASE + 'model-icons/nvidia.svg', releaseDate: '2026-06-04' },
   'nemotron35super': { displayName: 'Nemotron 3.5 Super', shortName: 'Nemotron 3.5 Super', color: '#4a7a00', order: 19.3, icon: VIEWS_BASE + 'model-icons/nvidia.svg', releaseDate: '2026-10-15' },
   'hy4preview': { displayName: 'Hy4 preview', shortName: 'Hy4 preview', color: '#0052d9', order: 19.4, icon: VIEWS_BASE + 'model-icons/tencent.png', releaseDate: '2026-08-27' },
+  'ergo': { displayName: 'Amazon Ergo 1.0', shortName: 'Ergo 1.0', color: '#ff9900', order: 19.45, icon: VIEWS_BASE + 'model-icons/amazon.png', releaseDate: '2026-12-01' },
   'laguna':   { displayName: 'Laguna S 2.1',    shortName: 'Laguna S',    color: '#0891b2', order: 19, icon: VIEWS_BASE + 'model-icons/poolside.png', releaseDate: '2026-07-20' },
 };
 
