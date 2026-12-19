@@ -71,6 +71,21 @@ function readPerStepCost(trialDir: string): number {
   return sum;
 }
 
+/**
+ * OpenCode bakes its per-step cost from the model entry the adapter declared at
+ * run time. DeepSeek bills 2x in weekday UTC peak windows, but OpenCode costs
+ * every step at the off-peak list rate, so DeepSeek V4.1 Flash rows are rescaled
+ * here to a 50/50 peak/off-peak blend (x1.5), matching shared/pricing.ts.
+ * Keyed by job-dir name token.
+ */
+const PER_STEP_COST_SCALE: Array<[RegExp, number]> = [
+  [/[/-]deepseek41flash(?:1017|1214)?(?:-max)?-\d{8}-/, 1.5],
+];
+function perStepCostScale(trialDir: string): number {
+  for (const [re, k] of PER_STEP_COST_SCALE) if (re.test(trialDir)) return k;
+  return 1;
+}
+
 if (!existsSync(jobsDir)) {
   console.error(`Directory not found: ${jobsDir}`);
   process.exit(1);
@@ -132,7 +147,7 @@ function processTrialDir(trialDir: string) {
   if (claudeRequests.length > 0) {
     cost = computeClaudeCost(modelName, harborModel, claudeRequests);
   } else if (perStepCost > 0) {
-    cost = perStepCost;
+    cost = perStepCost * perStepCostScale(trialDir);
   } else {
     cost = computeCost(modelName, inputTokens, cacheTokens, outputTokens);
   }

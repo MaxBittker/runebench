@@ -248,16 +248,16 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // declared in opencode.json → OpenCode reports real cost_usd; postprocess-costs
   // needs --force to override it).
   deepseekflash0731: { input: 0.09e-6, cachedInput: 0.018e-6, cacheWrite: 0.09e-6, output: 0.18e-6 },
-  // deepseek-v4.1-flash pinned to the DeepSeek first-party endpoint, OpenRouter 2026-09-22
-  // ($0.15/$0.60 per 1M, cache read $0.003). No cache-write premium → cacheWrite = input (inert).
-  deepseek41flash: { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
-  // deepseek-v4.1-flash-1017 snapshot (2026-10-17), same first-party pin + list price. DeepSeek
-  // doubles it in weekday UTC peak windows; the 2026-10-17 run was a Saturday (flat rate).
-  deepseek41flash1017: { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
-  // deepseek-v4.1-flash-1214 checkpoint (2026-12-14), same first-party pin + list price; -max = reasoning.effort max.
-  // Weekday UTC peak windows (01-04, 06-10) bill 2x; the 2026-12-14 runs started ~17:00 UTC Monday (off-peak).
-  deepseek41flash1214: { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
-  'deepseek41flash1214-max': { input: 0.15e-6, cachedInput: 0.003e-6, cacheWrite: 0.15e-6, output: 0.6e-6 },
+  // DeepSeek V4.1 Flash (all snapshots), pinned to the DeepSeek first-party endpoint via OpenRouter.
+  // Off-peak list $0.15/$0.60 per 1M, cache read $0.003; DeepSeek bills 2x in weekday UTC peak
+  // windows (01-04, 06-10). Shown at a 50/50 peak/off-peak blend = 1.5x off-peak. OpenCode's
+  // per-step cost is off-peak, so postprocess-costs.ts scales it x1.5 (PER_STEP_COST_SCALE).
+  // No cache-write premium → cacheWrite = input (inert).
+  deepseek41flash:           { input: 0.225e-6, cachedInput: 0.0045e-6, cacheWrite: 0.225e-6, output: 0.9e-6 },
+  deepseek41flash1017:       { input: 0.225e-6, cachedInput: 0.0045e-6, cacheWrite: 0.225e-6, output: 0.9e-6 },
+  // 1214 checkpoint (2026-12-14); -max = reasoning.effort max.
+  deepseek41flash1214:       { input: 0.225e-6, cachedInput: 0.0045e-6, cacheWrite: 0.225e-6, output: 0.9e-6 },
+  'deepseek41flash1214-max': { input: 0.225e-6, cachedInput: 0.0045e-6, cacheWrite: 0.225e-6, output: 0.9e-6 },
   // GPT-4o 2024-08-06 snapshot, OpenAI first-party via OpenRouter (rates declared in gpt4o_adapter.py).
   gpt4o:        { input: 2.5e-6,  cachedInput: 1.25e-6,  cacheWrite: 2.5e-6,   output: 10e-6 },
   // mistralai/mistral-large-4-0 via OpenRouter (Mistral endpoint), open-weight release (2026-10-29;
@@ -362,6 +362,11 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // amazon/ergo-1.0, OpenRouter pinned to Amazon Bedrock 2026-12-01 ($1/$3,
   // cache read $0.03). Keep in sync with agents/ergo_adapter.py.
   ergo:            { input: 1e-6,    cachedInput: 0.03e-6, cacheWrite: 1e-6,    output: 3e-6 },
+  // prime-intellect/intellect-4, OpenRouter pinned to PrimeIntellect 2026-12-18
+  // ($0.10/$0.40, cache read $0.01). Keep in sync with agents/prime_agent_adapter.py.
+  intellect4:      { input: 0.1e-6,  cachedInput: 0.01e-6, cacheWrite: 0.1e-6,  output: 0.4e-6 },
+  'intellect4-max': { input: 0.1e-6, cachedInput: 0.01e-6, cacheWrite: 0.1e-6,  output: 0.4e-6 },
+  'intellect4-max-subhigh': { input: 0.1e-6, cachedInput: 0.01e-6, cacheWrite: 0.1e-6, output: 0.4e-6 },
 };
 
 /** By Harbor model ID (provider/name). Aliased to MODEL_PRICING entries. */
@@ -477,6 +482,7 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'openrouter/nvidia/nemotron-3.5-super-vl':      'nemotron35super',
   'openrouter/tencent/hy4-preview':               'hy4preview',
   'openrouter/amazon/ergo-1.0':                   'ergo',
+  'openrouter/prime-intellect/intellect-4':       'intellect4',
 };
 
 /** Look up pricing by either internal label or Harbor model ID. */

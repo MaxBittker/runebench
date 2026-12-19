@@ -151,6 +151,9 @@ const MODEL_CONFIG = {
   'nemotron35super': { displayName: 'Nemotron 3.5 Super', shortName: 'Nemotron 3.5 Super', color: '#4a7a00', order: 19.3, icon: VIEWS_BASE + 'model-icons/nvidia.svg', releaseDate: '2026-10-15' },
   'hy4preview': { displayName: 'Hy4 preview', shortName: 'Hy4 preview', color: '#0052d9', order: 19.4, icon: VIEWS_BASE + 'model-icons/tencent.png', releaseDate: '2026-08-27' },
   'ergo': { displayName: 'Amazon Ergo 1.0', shortName: 'Ergo 1.0', color: '#ff9900', order: 19.45, icon: VIEWS_BASE + 'model-icons/amazon.png', releaseDate: '2026-12-01' },
+  'intellect4': { displayName: 'INTELLECT-4 (Prime Agent)', shortName: 'INTELLECT-4', color: '#8568db', order: 19.6, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
+  'intellect4-max': { displayName: 'INTELLECT-4 max (Prime Agent)', shortName: 'INTELLECT-4 max', color: '#5c3ec2', order: 19.61, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
+  'intellect4-max-subhigh': { displayName: 'INTELLECT-4 max + subagents (Prime Agent)', shortName: 'INTELLECT-4 max+sub', color: '#3b1fa3', order: 19.62, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
   'laguna':   { displayName: 'Laguna S 2.1',    shortName: 'Laguna S',    color: '#0891b2', order: 19, icon: VIEWS_BASE + 'model-icons/poolside.png', releaseDate: '2026-07-20' },
 };
 
