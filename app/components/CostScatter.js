@@ -46,7 +46,8 @@ function dropDominatedVariants(rows) {
 
 // Models intentionally hidden from the cost scatter (older points that clutter
 // the frontier without adding signal).
-const EXCLUDED = new Set(['sonnet45', 'gemini', 'kimi26', 'muse', 'codex53', 'qwen3max', 'qwen37max', 'gpt55', 'gpt55-apikey', 'gptoss120b']);
+// Gemini 4 Neon: only the agy (default-effort) run is plotted.
+const EXCLUDED = new Set(['gemini4neon-oc2', 'gemini4neon-agy-high', 'sonnet45', 'gemini', 'kimi26', 'muse', 'codex53', 'qwen3max', 'qwen37max', 'gpt55', 'gpt55-apikey', 'gptoss120b']);
 
 // By default only models released within this many days of the newest
 // release on the board are plotted; the "show older" toggle brings the rest
@@ -58,6 +59,14 @@ const RECENT_WINDOW_DAYS = 90;
 // reference points for how far cheap new models have come (Opus 4.5/4.6 vs
 // Haiku 5.5).
 const ALWAYS_SHOWN = new Set(['opus', 'opus45']);
+
+// With "Open weights only" on, closed Claude and OpenAI rows under this cost per
+// run stay on the chart as faded reference points. They don't count toward the
+// Pareto frontier, which is drawn over the open models alone.
+const REF_MAX_COST = 5;
+const REF_ICON = /model-icons\/(anthropic|openai)\./;
+const REF_ALPHA = 0.45;
+const isReference = (r) => REF_ICON.test(MODEL_CONFIG[r.key].icon || '') && r.avgCost < REF_MAX_COST;
 
 // Reuse the same per-model aggregation as CostTable: log-average performance
 // (⟨ln⟩ of peak XP/min across the 16 skills) vs. average API cost per run.
@@ -129,10 +138,47 @@ function paretoKeys(rows) {
 // they land.
 const iconCache = new Map();
 
+// Faded copy of an icon for reference points: Chart.js draws image point
+// styles at full opacity, so bake the alpha into the bitmap (at 4× for hi-dpi).
+// If the icon can't be read back (a cross-origin VIEWS_BASE), fall back to it unfaded.
+const fadedCache = new Map();
+
+function fadedIconFor(src, repaint) {
+  let f = fadedCache.get(src);
+  if (!f) {
+    f = new Image(ICON_PX, ICON_PX);
+    fadedCache.set(src, f);
+    const base = iconFor(src, () => {});
+    const bake = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = ICON_PX * 4;
+        const g = c.getContext('2d');
+        g.globalAlpha = REF_ALPHA;
+        g.drawImage(base, 0, 0, c.width, c.height);
+        f.src = c.toDataURL();
+      } catch {
+        f.src = src;
+      }
+    };
+    if (base.complete && base.naturalWidth) bake();
+    else base.addEventListener('load', bake, { once: true });
+  }
+  if (!(f.complete && f.naturalWidth)) {
+    f.addEventListener('load', repaint, { once: true });
+  }
+  return f;
+}
+
+// Point icons are drawn ~30% larger than ReleaseScatter's (20px); the hit
+// radius and label keep-out radius scale with them.
+const ICON_PX = 26;
+const ICON_R = 17;
+
 function iconFor(src, repaint) {
   let img = iconCache.get(src);
   if (!img) {
-    img = new Image(20, 20);
+    img = new Image(ICON_PX, ICON_PX);
     img.src = src;
     iconCache.set(src, img);
   }
@@ -165,30 +211,64 @@ function niceStep(v, dir) {
     : steps.find((s) => s > v);
 }
 
-// Pareto frontier as a faint dashed line through the frontier points (cheapest
+// Pareto frontier as a dashed line through the frontier points (cheapest
 // first), drawn under the icons. A plugin rather than a line dataset so it never
-// shows up in tooltips or click hit-testing.
-function makeFrontierPlugin(frontierPts) {
+// shows up in tooltips or click hit-testing. The logos are transparent and the
+// line would otherwise cut through label text, so it's stroked offscreen and
+// then erased around every icon and label box before compositing (erasing
+// rather than clipping, so overlapping cut-outs can't cancel each other out).
+// layoutLabels(chart) returns the label plugin's placements for the current
+// geometry (solving them now if needed).
+function makeFrontierPlugin(frontierPts, allPts, layoutLabels) {
+  const off = document.createElement('canvas');
   return {
     id: 'paretoFrontier',
     beforeDatasetsDraw(chart) {
       if (frontierPts.length < 2) return;
-      const { ctx, chartArea, scales } = chart;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
-      ctx.clip();
-      ctx.setLineDash([3, 4]);
-      ctx.lineWidth = 1.25;
-      ctx.strokeStyle = 'rgba(120, 120, 120, 0.55)';
-      ctx.beginPath();
+      const { ctx, chartArea, scales, canvas } = chart;
+      if (off.width !== canvas.width || off.height !== canvas.height) {
+        off.width = canvas.width;
+        off.height = canvas.height;
+      }
+      const o = off.getContext('2d');
+      o.setTransform(1, 0, 0, 1, 0, 0);
+      o.clearRect(0, 0, off.width, off.height);
+      o.setTransform(ctx.getTransform());
+      o.save();
+      o.beginPath();
+      o.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+      o.clip();
+      o.setLineDash([6, 4]);
+      o.lineWidth = 1.5;
+      o.lineCap = 'round';
+      o.strokeStyle = 'rgba(70, 70, 70, 0.8)';
+      o.beginPath();
       frontierPts.forEach((p, i) => {
         const x = scales.x.getPixelForValue(p.x);
         const y = scales.y.getPixelForValue(p.y);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (i === 0) o.moveTo(x, y);
+        else o.lineTo(x, y);
       });
-      ctx.stroke();
+      o.stroke();
+      o.restore();
+
+      o.globalCompositeOperation = 'destination-out';
+      o.beginPath();
+      for (const p of allPts) {
+        const x = scales.x.getPixelForValue(p.x);
+        const y = scales.y.getPixelForValue(p.y);
+        o.moveTo(x + ICON_PX / 2 + 2, y);
+        o.arc(x, y, ICON_PX / 2 + 2, 0, Math.PI * 2);
+      }
+      o.fill();
+      for (const L of layoutLabels(chart) || []) {
+        o.fillRect(L.left - 3, L.y - L.h / 2 - 2, L.w + 6, L.h + 4);
+      }
+      o.globalCompositeOperation = 'source-over';
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(off, 0, 0);
       ctx.restore();
     },
   };
@@ -198,15 +278,30 @@ export function CostScatter({ data }) {
   const canvasRef = useRef(null);
   const chartInstance = useRef(null);
   const [showOlder, setShowOlder] = useState(false);
+  // Restrict to open-weights models (isOpenWeights, views/shared-constants.js);
+  // the Pareto frontier and axes re-fit to just those.
+  const [openOnly, setOpenOnly] = useState(false);
   // Session-local set of models hidden by clicking their point — not
   // persisted anywhere, a reload brings everything back.
   const [hidden, setHidden] = useState(() => new Set());
 
-  const allRows = useMemo(() => buildRows(data), [data]);
+  const builtRows = useMemo(() => buildRows(data), [data]);
+  const openCount = useMemo(
+    () => builtRows.filter((r) => isOpenWeights(r.key)).length,
+    [builtRows]
+  );
+  const allRows = useMemo(
+    () => (openOnly
+      ? builtRows
+        .filter((r) => isOpenWeights(r.key) || isReference(r))
+        .map((r) => (isOpenWeights(r.key) ? r : { ...r, ref: true }))
+      : builtRows),
+    [builtRows, openOnly]
+  );
   const cutoffMs = useMemo(() => {
-    const dates = allRows.map((r) => r.releaseMs).filter((ms) => ms != null);
+    const dates = builtRows.map((r) => r.releaseMs).filter((ms) => ms != null);
     return dates.length ? Math.max(...dates) - RECENT_WINDOW_DAYS * 86400000 : -Infinity;
-  }, [allRows]);
+  }, [builtRows]);
   const isRecent = (r) => r.releaseMs == null || r.releaseMs >= cutoffMs || ALWAYS_SHOWN.has(r.key);
   const olderCount = useMemo(
     () => allRows.filter((r) => !isRecent(r)).length,
@@ -218,7 +313,7 @@ export function CostScatter({ data }) {
     ),
     [allRows, hidden, showOlder, cutoffMs]
   );
-  const frontier = useMemo(() => paretoKeys(rows), [rows]);
+  const frontier = useMemo(() => paretoKeys(rows.filter((r) => !r.ref)), [rows]);
 
   useEffect(() => {
     if (!canvasRef.current || !window.Chart) return;
@@ -242,7 +337,9 @@ export function CostScatter({ data }) {
         key: r.key,
         label: cfg.shortName,
         color: cfg.color,
-        img: iconFor(cfg.icon, repaint),
+        ref: !!r.ref,
+        alpha: r.ref ? REF_ALPHA + 0.15 : undefined,
+        img: r.ref ? fadedIconFor(cfg.icon, repaint) : iconFor(cfg.icon, repaint),
       };
     });
     // Log cost axis: pad out to the 1-2-5 steps just past the cheapest and
@@ -259,7 +356,7 @@ export function CostScatter({ data }) {
       chartInstance.current = null;
     }
 
-    const labelPlugin = makeLabelPlugin(points, 'pointLabelsCost');
+    const labelPlugin = makeLabelPlugin(points, 'pointLabelsCost', { iconR: ICON_R });
 
     chartInstance.current = new Chart(canvasRef.current, {
       type: 'scatter',
@@ -267,15 +364,15 @@ export function CostScatter({ data }) {
         datasets: [{
           data: points,
           // Let edge icons overflow the chart area a little.
-          clip: 14,
+          clip: 18,
           pointStyle: points.map((p) => p.img),
-          pointRadius: 11,
-          pointHoverRadius: 13,
+          pointRadius: 14,
+          pointHoverRadius: 17,
           backgroundColor: points.map((p) => p.color),
           borderColor: points.map((p) => p.color),
         }],
       },
-      plugins: [makeFrontierPlugin(frontierPts), labelPlugin],
+      plugins: [makeFrontierPlugin(frontierPts, points, labelPlugin.layout), labelPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -309,7 +406,7 @@ export function CostScatter({ data }) {
             callbacks: {
               label: (item) => {
                 const p = points[item.dataIndex];
-                return `${p.label}: $${p.x.toFixed(2)} / ⟨ln⟩ ${p.y.toFixed(1)}`;
+                return `${p.label}: $${p.x.toFixed(2)} / ⟨ln⟩ ${p.y.toFixed(1)}${p.ref ? ' (closed, reference)' : ''}`;
               },
             },
           },
@@ -363,7 +460,7 @@ export function CostScatter({ data }) {
     };
   }, [rows, frontier]);
 
-  if (!data || allRows.length === 0) return null;
+  if (!data || builtRows.length === 0) return null;
 
   return html`
     <div>
@@ -400,6 +497,17 @@ export function CostScatter({ data }) {
             color: '#666',
           }}
         >
+        ${openCount > 0 && html`
+          <label className="checkbox" title=${`Faded: Claude and OpenAI models under $${REF_MAX_COST}/run, for reference`}>
+            <input
+              type="checkbox"
+              checked=${openOnly}
+              onChange=${(e) => setOpenOnly(e.target.checked)}
+              style=${{ marginRight: '0.35em' }}
+            />
+            Open weights only
+          </label>
+        `}
         ${olderCount > 0 && html`
           <label className="checkbox">
             <input
@@ -416,6 +524,11 @@ export function CostScatter({ data }) {
       <div style=${{ position: 'relative', height: '480px' }}>
         <canvas ref=${canvasRef}></canvas>
       </div>
+      ${openOnly && html`
+        <p style=${{ textAlign: 'center', fontSize: '0.8rem', color: '#888', marginTop: '0.25rem' }}>
+          Faded points: closed Claude and OpenAI models under $${REF_MAX_COST}/run, for reference (not on the frontier).
+        </p>
+      `}
     </div>
   `;
 }

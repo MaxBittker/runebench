@@ -22,7 +22,7 @@ const BASE_FONT = '500 10.5px "Google Sans", sans-serif';
 const BIG_FONT = '600 15.5px "Google Sans", sans-serif';
 const fontFor = (p) => (p.big ? BIG_FONT : BASE_FONT);
 const PAD = 2;      // breathing room between label boxes
-const ICON_R = 13;  // keep-out radius around each point icon
+const DEFAULT_ICON_R = 13;  // keep-out radius around each point icon (per-chart override)
 const GAP = 4;      // gap between icon edge and flank labels
 
 // Soften a hex color toward gray so labels read as annotations, not data.
@@ -110,7 +110,7 @@ const segOf = (L, c) => {
   };
 };
 
-function solve(ctx, chartArea, meta, points) {
+function solve(ctx, chartArea, meta, points, ICON_R) {
   // Foreign-icon keep-out boxes are inflated a touch beyond the icon itself:
   // a label sitting flush against someone else's icon reads as attached to
   // it, so adjacency has to cost something too.
@@ -282,45 +282,56 @@ function solve(ctx, chartArea, meta, points) {
 const layoutCache = new Map();
 const LAYOUT_CACHE_MAX = 16;
 
-export function makeLabelPlugin(points, id = 'pointLabels') {
+export function makeLabelPlugin(points, id = 'pointLabels', { iconR = DEFAULT_ICON_R } = {}) {
+  const ICON_R = iconR;
   // The layout only depends on chart geometry, so cache the solved placements
   // and reuse them for pure redraws (hover highlights, tooltips).
   let cacheKey = null;
   let cached = null;
+
+  // Solve (or reuse) the placements for the chart's current geometry. Element
+  // positions are final once the update phase runs, so this also works from
+  // another plugin's beforeDatasetsDraw — before this plugin has drawn.
+  const layout = (chart) => {
+    const { ctx, chartArea } = chart;
+    const meta = chart.getDatasetMeta(0);
+    const key =
+      `r${ICON_R}|${chartArea.left},${chartArea.top},${chartArea.right},${chartArea.bottom}|` +
+      meta.data.map((el) => `${el.x},${el.y}`).join(';') + '|' +
+      points.map((p) => p && `${p.label}${p.big ? '!' : ''}${p.ghost ? '~' : ''}`).join(';');
+    if (key !== cacheKey) {
+      const hit = layoutCache.get(key);
+      if (hit) {
+        // The key pins geometry, dataset order and label/big/ghost state,
+        // but colors and hover alpha live on *this* chart's point objects —
+        // rebind by index rather than carrying the old ones over.
+        cached = hit.map((L) => ({ ...L, p: points[L.idx] }));
+      } else {
+        ctx.save();
+        cached = solve(ctx, chartArea, meta, points, ICON_R);
+        ctx.restore();
+        layoutCache.set(key, cached);
+        if (layoutCache.size > LAYOUT_CACHE_MAX) {
+          layoutCache.delete(layoutCache.keys().next().value);
+        }
+      }
+      cacheKey = key;
+    }
+    return cached;
+  };
 
   return {
     id,
     // Last solved placements ({ left, y, w, h, idx } in canvas CSS pixels) —
     // lets the chart hit-test hovers against label boxes, not just dots.
     getLabels() { return cached; },
+    layout,
     afterDatasetsDraw(chart) {
-      const { ctx, chartArea } = chart;
-      const meta = chart.getDatasetMeta(0);
+      const { ctx } = chart;
       ctx.save();
       ctx.font = BASE_FONT;
       ctx.textBaseline = 'middle';
-
-      const key =
-        `${chartArea.left},${chartArea.top},${chartArea.right},${chartArea.bottom}|` +
-        meta.data.map((el) => `${el.x},${el.y}`).join(';') + '|' +
-        points.map((p) => p && `${p.label}${p.big ? '!' : ''}${p.ghost ? '~' : ''}`).join(';');
-      if (key !== cacheKey) {
-        const hit = layoutCache.get(key);
-        if (hit) {
-          // The key pins geometry, dataset order and label/big/ghost state,
-          // but colors and hover alpha live on *this* chart's point objects —
-          // rebind by index rather than carrying the old ones over.
-          cached = hit.map((L) => ({ ...L, p: points[L.idx] }));
-        } else {
-          cached = solve(ctx, chartArea, meta, points);
-          layoutCache.set(key, cached);
-          if (layoutCache.size > LAYOUT_CACHE_MAX) {
-            layoutCache.delete(layoutCache.keys().next().value);
-          }
-        }
-        cacheKey = key;
-      }
-      const labels = cached;
+      const labels = layout(chart);
 
       // Leader lines: draw from the icon edge to the nearest point of the
       // label box when the label sits clearly away from its dot. Neutral gray

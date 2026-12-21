@@ -1,5 +1,4 @@
 import { html, useEffect, useRef, useMemo, useState } from '../html.js';
-import { navigate } from '../router.js';
 import { makeLabelPlugin } from './scatter-labels.js';
 
 // High-effort ("xh") variants are folded into their base model: we never plot
@@ -29,6 +28,7 @@ const XH_TO_BASE = {
   'gemini35flash-high': 'gemini35flash',
   'haiku55-high': 'haiku55',
   'deepseek41flash1214-max': 'deepseek41flash1214',
+  'intellect4-max': 'intellect4',
 };
 
 // Models left off this chart. The earliest model plotted is always on the
@@ -139,18 +139,34 @@ export function ReleaseScatter({ data }) {
   // y axis: log (⟨ln⟩ XP/min, the site's usual score) or linear (the
   // geometric-mean XP/min that ⟨ln⟩ is the log of).
   const [linear, setLinear] = useState(false);
+  // Session-local set of models removed by clicking their point (same idea as
+  // CostScatter) — not persisted, a reload brings everything back. Removed
+  // models also drop out of the frontier, so the staircase and the axes
+  // re-fit to what remains.
+  const [hidden, setHidden] = useState(() => new Set());
 
   const allRows = useMemo(() => buildRows(data), [data]);
-  const frontier = useMemo(() => frontierKeys(allRows), [allRows]);
+  const visibleRows = useMemo(
+    () => allRows.filter((r) => !hidden.has(r.key)),
+    [allRows, hidden]
+  );
+  const frontier = useMemo(() => frontierKeys(visibleRows), [visibleRows]);
   const rows = useMemo(
-    () => (showAll ? allRows : allRows.filter((r) => frontier.has(r.key))),
-    [allRows, frontier, showAll]
+    () => (showAll ? visibleRows : visibleRows.filter((r) => frontier.has(r.key))),
+    [visibleRows, frontier, showAll]
   );
   const yOf = (logMean) => (linear ? Math.exp(logMean) - 1 : logMean);
 
   useEffect(() => {
-    if (!canvasRef.current || rows.length === 0) return;
-    if (!window.Chart) return;
+    if (!canvasRef.current || !window.Chart) return;
+    if (rows.length === 0) {
+      // Everything removed — tear down the stale chart; the restore link stays.
+      if (chartInstance.current) {
+        chartInstance.current.destroy();
+        chartInstance.current = null;
+      }
+      return;
+    }
 
     const repaint = () => chartInstance.current && chartInstance.current.update('none');
 
@@ -250,15 +266,6 @@ export function ReleaseScatter({ data }) {
         // See CostScatter: animating point positions re-solves the label
         // layout on every frame.
         animation: false,
-        onClick: (evt, els) => {
-          const hit = els.find((e) => e.datasetIndex === 0);
-          if (!hit) return;
-          const p = points[hit.index];
-          if (p) navigate('trajectory/' + p.key + '/' + SKILL_ORDER[0]);
-        },
-        onHover: (evt, els) => {
-          evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
-        },
         scales: {
           x: {
             type: 'linear',
@@ -291,7 +298,46 @@ export function ReleaseScatter({ data }) {
       },
     });
 
+    const canvas = canvasRef.current;
+    // Point index under the cursor — the logo itself or its placed label.
+    const idxAt = (e) => {
+      const chart = chartInstance.current;
+      if (!chart) return -1;
+      const els = chart
+        .getElementsAtEventForMode(e, 'nearest', { intersect: true }, true)
+        .filter((el) => el.datasetIndex === 0);
+      if (els.length) return els[0].index;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      for (const L of labelPlugin.getLabels() || []) {
+        if (x >= L.left - 2 && x <= L.left + L.w + 2 && Math.abs(y - L.y) <= L.h / 2 + 2) {
+          return L.idx;
+        }
+      }
+      return -1;
+    };
+    const onMove = (e) => {
+      canvas.style.cursor = idxAt(e) >= 0 ? 'pointer' : 'default';
+    };
+    // Clicking a model (logo or label) removes it for this session; the
+    // frontier is recomputed without it and the chart re-fits.
+    const onClick = (e) => {
+      const idx = idxAt(e);
+      const p = idx >= 0 ? points[idx] : null;
+      if (!p) return;
+      setHidden((prev) => {
+        const next = new Set(prev);
+        next.add(p.key);
+        return next;
+      });
+    };
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('click', onClick);
+
     return () => {
+      canvas.removeEventListener('mousemove', onMove);
+      canvas.removeEventListener('click', onClick);
       if (chartInstance.current) {
         chartInstance.current.destroy();
         chartInstance.current = null;
@@ -306,6 +352,22 @@ export function ReleaseScatter({ data }) {
       <div className="container is-max-widescreen">
         <div className="has-text-centered" style=${{ marginBottom: '2rem', position: 'relative' }}>
           <h2 className="title is-3">Performance vs. Release Date</h2>
+          ${hidden.size > 0 && html`
+            <a
+              onClick=${() => setHidden(new Set())}
+              style=${{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                fontSize: '0.8rem',
+                color: '#666',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+            >
+              restore ${hidden.size} removed
+            </a>
+          `}
           <div
             style=${{
               position: 'absolute',
@@ -345,6 +407,7 @@ export function ReleaseScatter({ data }) {
             Log-averaged peak XP rate across 16 skills vs. each model's release date
             (dates from <a href="https://models.dev/" target="_blank" rel="noopener">models.dev</a>).
             The dashed line tracks the best score to date; ringed models are the ones that set it.
+            Click a model to remove it.
           </p>
         </div>
         <div style=${{ position: 'relative', height: '520px' }}>
