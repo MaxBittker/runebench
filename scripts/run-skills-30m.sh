@@ -68,6 +68,9 @@ gemini4argon-opencode|openrouter/google/gemini-4-argon|gemini4argon
 agy|google/gemini-helium-high|geminihelium-agy
 agy|google/gemini-4-carbon-medium|gemini4carbon-agy
 agy|google/gemini-4-carbon-high|gemini4carbon-agy-high
+agy-apikey|google/gemini-4-cobalt-eap|gemini4neon-agy
+agy-apikey|google/gemini-4-cobalt-eap-high|gemini4neon-agy-high
+gemini4neon-opencode2|google/gemini-4-cobalt-eap|gemini4neon-oc2
 gemini4carbon-opencode|google/gemini-4-carbon-eap|gemini4carbon
 gemini38flash-opencode|openrouter/google/gemini-3.8-flash|gemini38flash
 gemini37flash-opencode|google/gemini-3.7-flash|gemini37flash
@@ -126,7 +129,6 @@ ergo-opencode|openrouter/amazon/ergo-1.0|ergo
 beam-opencode|reflection/Beam-1.0-501B-A23B|beam
 intellect4-pa|openrouter/prime-intellect/intellect-4|intellect4
 intellect4-max-pa|openrouter/prime-intellect/intellect-4|intellect4-max
-intellect4-max-subhigh-pa|openrouter/prime-intellect/intellect-4|intellect4-max-subhigh
 
 "
 
@@ -280,7 +282,15 @@ for model_name in $SELECTED_MODELS; do
       #   grep -l 'service_tier="fast"' jobs/<job>/*/trial.log | wc -l   # want 16
       MODEL_EXTRA_ARGS="--ak run_timeout_sec=1900 --ak fast_mode=true"
       ;;
-    glm|glm52|glm52-wandb|glm53|glm53-prime|glm53flash|gemma4|gptoss120b|kimi|kimi26|kimi27|kimi3|kimi3-low|kimi31pro|qwen35|qwen3max|qwen37max|qwen38max|qwen38|deepseek|deepseekflash|deepseekflash0731|deepseek41flash|deepseek41flash1017|deepseek41flash1214|deepseek41flash1214-max|mistrallarge4oss|gpt4o|inkling|inkling2small|inkling2mini|laguna|beam|musesparkopen|nemotron3ultra|nemotron35super|hy4preview|ergo|intellect4|intellect4-max|intellect4-max-subhigh|gemini4carbon|geminihelium-agy|gemini4argon|gemini4carbon-agy|gemini4carbon-agy-high|gemini38flash|gemini37flash|gemini36flash|gemini35flashlite)
+    gemini4neon-agy)
+      # Neon (pre-GA id gemini-4-cobalt-eap) wasn't in agy's catalog: run agy as Carbon (medium) and let
+      # agents/agy_model_proxy.ts rewrite the model id upstream.
+      MODEL_EXTRA_ARGS="--ak run_timeout_sec=1800 --ak agy_model=gemini-4-carbon-medium --ak rewrite_to=gemini-4-cobalt-eap"
+      ;;
+    gemini4neon-agy-high)
+      MODEL_EXTRA_ARGS="--ak run_timeout_sec=1800 --ak agy_model=gemini-4-carbon-high --ak rewrite_to=gemini-4-cobalt-eap"
+      ;;
+    glm|glm52|glm52-wandb|glm53|glm53-prime|glm53flash|gemma4|gptoss120b|kimi|kimi26|kimi27|kimi3|kimi3-low|kimi31pro|qwen35|qwen3max|qwen37max|qwen38max|qwen38|deepseek|deepseekflash|deepseekflash0731|deepseek41flash|deepseek41flash1017|deepseek41flash1214|deepseek41flash1214-max|mistrallarge4oss|gpt4o|inkling|inkling2small|inkling2mini|laguna|beam|musesparkopen|nemotron3ultra|nemotron35super|hy4preview|ergo|intellect4|intellect4-max|gemini4carbon|geminihelium-agy|gemini4argon|gemini4carbon-agy|gemini4carbon-agy-high|gemini4neon-oc2|gemini38flash|gemini37flash|gemini36flash|gemini35flashlite)
       MODEL_EXTRA_ARGS="--ak run_timeout_sec=1800"
       ;;
     grok47|grok47-xhigh|grok46|grok46-medium|grok46-xhigh|grok45|grok45-medium|grok43|muse|muse12|muse13|musewonder|musewonder-meta|museember)
@@ -347,7 +357,7 @@ for model_name in $SELECTED_MODELS; do
     --job-name '$JOB_NAME' \
     --env $HARBOR_ENV \
     --ek sandbox_timeout_secs=7200 \
-    -n 16 \
+    -n ${N_CONCURRENT:-16} \
     -k $K_TRIALS \
     $EXTRA_ARGS $MODEL_EXTRA_ARGS" 2>&1 | tee "$LOG_FILE"; then
     TOTAL_FAILED=$((TOTAL_FAILED + 1))

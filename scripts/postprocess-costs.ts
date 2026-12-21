@@ -73,12 +73,18 @@ function readPerStepCost(trialDir: string): number {
 
 /**
  * OpenCode bakes its per-step cost from the model entry the adapter declared at
- * run time. DeepSeek bills 2x in weekday UTC peak windows, but OpenCode costs
- * every step at the off-peak list rate, so DeepSeek V4.1 Flash rows are rescaled
- * here to a 50/50 peak/off-peak blend (x1.5), matching shared/pricing.ts.
- * Keyed by job-dir name token.
+ * run time. When that was a stand-in card and the real card is a uniform
+ * multiple of it (every component, incl. zero cache writes), rescale here —
+ * keyed by job-dir name token.
+ *   gemini4neon-*  — ran pre-GA (gemini-4-cobalt-eap) with OpenCode / agy_adapter
+ *                    per-step cost at the Argon $4/$20/$0.20 stand-in; Neon's
+ *                    card is $3/$15/$0.15 (×0.75) and Google reports 0 writes.
+ *   deepseek41flash*  — DeepSeek bills 2× in weekday UTC peak windows; OpenCode
+ *                    costs every step at the off-peak list rate. Shown at a
+ *                    50/50 peak/off-peak blend (×1.5), matching pricing.ts.
  */
 const PER_STEP_COST_SCALE: Array<[RegExp, number]> = [
+  [/[/-]gemini4neon-(?:oc2|agy|agy-high)-\d{8}-/, 0.75],
   [/[/-]deepseek41flash(?:1017|1214)?(?:-max)?-\d{8}-/, 1.5],
 ];
 function perStepCostScale(trialDir: string): number {

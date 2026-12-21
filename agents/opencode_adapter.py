@@ -155,6 +155,7 @@ class OpenCodeAdapter(BaseInstalledAgent):
                 model_name=self.model_name or self._default_model,
                 agent_name=self.name(),
                 instruction=getattr(self, "_last_instruction", None),
+                system_prompt=self._system_prompt_text(),
             )
         except Exception:
             logger.exception("Failed to parse OpenCode log into ATIF trajectory")
@@ -172,6 +173,18 @@ class OpenCodeAdapter(BaseInstalledAgent):
             context.n_output_tokens = fm.total_completion_tokens or 0
             context.n_cache_tokens = fm.total_cached_tokens or 0
             context.cost_usd = fm.total_cost_usd
+
+    def _system_prompt_text(self) -> str | None:
+        """OpenCode's built-in system prompt for the trajectory's synthetic
+        system step; None = pick the 1.x prompt by model id."""
+        return None
+
+    def _opencode_cmd(self, escaped_model: str) -> str:
+        """The `opencode … run` invocation; the prompt is appended after it.
+
+        Overridden by opencode2_adapter (OpenCode 2.x CLI flags differ).
+        """
+        return f"opencode --model {escaped_model} run --format=json --thinking"
 
     # OpenCode uses "google" as its provider name for Gemini models.
     _PROVIDER_REMAP = {"gemini": "google"}
@@ -329,7 +342,7 @@ class OpenCodeAdapter(BaseInstalledAgent):
             f"{vp}_RUN=1; "
             f"echo \"[{prefix}-loop] Run ${vp}_RUN starting (budget=${{{vp}_TIMEOUT}}s)\" | tee -a /logs/agent/{log_file}; "
             f"{vp}_RUN_START=$(date +%s); "
-            f"timeout ${{{vp}_TIMEOUT}}s opencode --model {escaped_model} run --format=json --thinking {escaped_instruction} "
+            f"timeout ${{{vp}_TIMEOUT}}s {self._opencode_cmd(escaped_model)} {escaped_instruction} "
             f"2>&1 </dev/null | tee -a /logs/agent/{log_file}; "
             f"{vp}_RUN_DUR=$(( $(date +%s) - {vp}_RUN_START )); "
             f"echo \"[{prefix}-loop] opencode exited after ${{{vp}_RUN_DUR}}s\" | tee -a /logs/agent/{log_file}; "
@@ -350,7 +363,7 @@ class OpenCodeAdapter(BaseInstalledAgent):
             f"  {vp}_RUN=$(({vp}_RUN + 1)); "
             f"  echo \"[{prefix}-loop] Run ${vp}_RUN starting (${{{vp}_REMAINING}}s remaining)\" | tee -a /logs/agent/{log_file}; "
             f"  {vp}_RUN_START=$(date +%s); "
-            f"  timeout ${{{vp}_REMAINING}}s opencode --model {escaped_model} run --format=json --thinking {continue_instruction} "
+            f"  timeout ${{{vp}_REMAINING}}s {self._opencode_cmd(escaped_model)} {continue_instruction} "
             f"  2>&1 </dev/null | tee -a /logs/agent/{log_file}; "
             f"  {vp}_RUN_DUR=$(( $(date +%s) - {vp}_RUN_START )); "
             f"  echo \"[{prefix}-loop] opencode exited after ${{{vp}_RUN_DUR}}s\" | tee -a /logs/agent/{log_file}; "
@@ -372,6 +385,7 @@ def _parse_opencode_log(
     model_name: str,
     agent_name: str,
     instruction: str | None = None,
+    system_prompt: str | None = None,
 ) -> Trajectory:
     """Parse an OpenCode JSONL log file into an ATIF Trajectory."""
     events: list[dict] = []
@@ -390,7 +404,7 @@ def _parse_opencode_log(
     session_id = None
 
     # Build synthetic system/user steps from OpenCode's built-in prompt + AGENTS.md
-    opencode_prompt = _opencode_system_prompt_for_model(model_name)
+    opencode_prompt = system_prompt if system_prompt is not None else _opencode_system_prompt_for_model(model_name)
     agents_md = ""
     if _AGENTS_MD_PATH.exists():
         agents_md = _AGENTS_MD_PATH.read_text()
@@ -461,7 +475,7 @@ def _parse_opencode_log(
 
         elif etype == "tool_use":
             part = event.get("part", {})
-            call_id = part.get("callID", str(uuid.uuid4()))
+            call_id = part.get("callID") or part.get("id") or str(uuid.uuid4())
             tool_name = part.get("tool", "unknown")
             state = part.get("state", {})
 
@@ -486,8 +500,11 @@ def _parse_opencode_log(
             # OpenCode "input" = non-cached input only; "total" = all tokens.
             # ATIF prompt_tokens = total input including cached = total - output.
             completion_tokens = tokens.get("output", 0)
-            total_tokens = tokens.get("total", 0)
-            prompt_tokens = total_tokens - completion_tokens
+            if "total" in tokens:
+                prompt_tokens = tokens.get("total", 0) - completion_tokens
+            else:
+                # OpenCode 2.x: no `total`; input is uncached-only.
+                prompt_tokens = (tokens.get("input", 0) or 0) + (cache.get("read", 0) or 0) + (cache.get("write", 0) or 0)
             cached_tokens = cache.get("read", 0)
             total_reasoning_tokens += tokens.get("reasoning", 0) or 0
 

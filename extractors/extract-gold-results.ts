@@ -11,13 +11,12 @@
  */
 
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'fs';
-import { execSync } from 'child_process';
 import { join, basename } from 'path';
 import {
   type Sample, type TrackingData, type TokenUsage,
   detectModel, detectModelFromConfig, getTrialDirs,
   parseRewardFromStdout, findTokenUsageInTrial,
-  parseCLIArgs, resolveJobDirs, writeResults,
+  parseCLIArgs, resolveJobDirs, writeResults, probeVideoDuration,
 } from '../shared/extract-utils';
 import { extractTrajectoryFromTrial, type TrajectoryStep } from '../shared/trajectory';
 
@@ -244,17 +243,7 @@ for (const dir of jobDirs) {
 
     const videoPath = join(trialDir, 'verifier', 'recording.mp4');
     const videoAvailable = existsSync(videoPath);
-    let videoDuration: number | undefined;
-    if (videoAvailable) {
-      try {
-        const probe = execSync(
-          `ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${videoPath}"`,
-          { timeout: 5000 }
-        ).toString().trim();
-        const d = parseFloat(probe);
-        if (!isNaN(d)) videoDuration = d;
-      } catch {}
-    }
+    const videoDuration = videoAvailable ? probeVideoDuration(videoPath) : undefined;
     const relTrialDir = trialDir.startsWith(REPO_ROOT) ? trialDir.slice(REPO_ROOT.length + 1) : trialDir;
 
     // Derive run duration from horizon string ("30m" → 1800s). We don't clamp

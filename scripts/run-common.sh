@@ -446,6 +446,28 @@ configure_model_env() {
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'gemini38flash_adapter:Gemini38FlashOpenCode'"
       ;;
+    agy-apikey)
+      # Antigravity CLI in API-key mode (modelProvider=gemini) on the Gemini API
+      # EAP key — export EAP_GEMINI_API_KEY at launch (kept out of .env).
+      if [ -z "${EAP_GEMINI_API_KEY:-}" ]; then
+        echo "  WARNING: EAP_GEMINI_API_KEY not set, skipping $model_name"
+        return 1
+      fi
+      export AGY_GEMINI_API_KEY="$EAP_GEMINI_API_KEY"
+      ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'agy_adapter:AgyAdapter'"
+      ;;
+    gemini4neon-opencode2)
+      # OpenCode 2.x on the Gemini API EAP key — Gemini 4 Neon (ran pre-GA as gemini-4-cobalt-eap).
+      # export EAP_GEMINI_API_KEY at launch (kept out of .env); it overrides the
+      # .env GEMINI_API_KEY for this harbor process only.
+      if [ -z "${EAP_GEMINI_API_KEY:-}" ]; then
+        echo "  WARNING: EAP_GEMINI_API_KEY not set, skipping $model_name"
+        return 1
+      fi
+      ENV_PREFIX="GEMINI_API_KEY=\"\$EAP_GEMINI_API_KEY\" PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
+      AGENT_FLAG="--agent-import-path 'opencode2_adapter:Gemini4NeonOpenCode2'"
+      ;;
     gemini4carbon-opencode)
       # Google API direct — Gemini 4 Carbon EAP, needs GEMINI_API_KEY
       # The EAP key lives outside .env (export CARBON_GEMINI_API_KEY at launch) and
@@ -564,14 +586,6 @@ configure_model_env() {
       fi
       ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
       AGENT_FLAG="--agent-import-path 'prime_agent_adapter:PrimeAgentIntellect4Max'"
-      ;;
-    intellect4-max-subhigh-pa)
-      if [ -z "${OPENROUTER_API_KEY:-}" ]; then
-        echo "  WARNING: OPENROUTER_API_KEY not found in .env, skipping $model_name"
-        return 1
-      fi
-      ENV_PREFIX="PYTHONPATH=$agents_dir:\${PYTHONPATH:-}"
-      AGENT_FLAG="--agent-import-path 'prime_agent_adapter:PrimeAgentIntellect4MaxSubHigh'"
       ;;
     nemotron35super-opencode)
       if [ -z "${OPENROUTER_API_KEY:-}" ]; then

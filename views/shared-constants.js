@@ -56,10 +56,12 @@ const MODEL_CONFIG = {
   'gemini':   { displayName: 'Gemini 3 Pro',      shortName: 'Gemini 3 Pro',    color: '#4285f4', order: 5, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2025-11-18' },
   'gemini31': { displayName: 'Gemini 3.1 Pro',    shortName: 'Gemini 3.1 Pro',  color: '#1a57c4', order: 6, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-02-19' },
   'gemini4carbon-agy-high': { displayName: 'Gemini 4 Carbon high (EAP, Antigravity)', shortName: 'Carbon hi (agy)', color: '#3d1478', order: 6.055, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
+  'geminihelium-agy': { displayName: 'Gemini Helium', shortName: 'Gemini Helium', color: '#4c8dff', order: 6.61, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-12-18' },
+  'gemini4neon-agy-high': { displayName: 'Gemini 4 Neon high', shortName: 'Gemini 4 Neon hi', color: '#2f4fa8', order: 6.62, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-18' },
+  'gemini4neon-oc2': { displayName: 'Gemini 4 Neon (OpenCode 2)', shortName: 'Neon (OC2)', color: '#5b7fe0', order: 6.64, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-18' },
+  'gemini4neon-agy': { displayName: 'Gemini 4 Neon', shortName: 'Gemini 4 Neon', color: '#3d63c9', order: 6.63, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-18' },
   'gemini4carbon-agy': { displayName: 'Gemini 4 Carbon (EAP, Antigravity)', shortName: 'Carbon (agy)', color: '#5b2fb0', order: 6.06, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
   'gemini4carbon': { displayName: 'Gemini 4 Carbon (EAP)', shortName: 'Gemini 4 Carbon', color: '#3d1f8a', order: 6.05, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-05' },
-  'geminihelium-agy': { displayName: 'Gemini Helium', shortName: 'Gemini Helium', color: '#4c8dff', order: 6.61, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-12-18' },
-  'gemini4neon-agy': { displayName: 'Gemini 4 Neon', shortName: 'Gemini 4 Neon', color: '#3d63c9', order: 6.63, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-11-18' },
   'gemini4argon': { displayName: 'Gemini 4 Argon', shortName: 'Gemini 4 Argon', color: '#0b2f8a', order: 6.1, icon: VIEWS_BASE + 'model-icons/gemini.webp', releaseDate: '2026-10-13' },
   // Reflection API created=2026-10-04. 30m run 2026-10-20 (rs-bench2, v71) after the org moved to 150k req/min — 1 × 429 total (the 2026-10-19 bench3 run was throttled at 60 req/min). Cost uses OpenRouter's default-route card (shared/pricing.ts).
   'beam': { displayName: 'Beam 1.0 501B', shortName: 'Beam 1.0', color: '#5fa83a', order: 19.5, icon: VIEWS_BASE + 'model-icons/reflection.svg', releaseDate: '2026-10-04' },
@@ -80,9 +82,9 @@ const MODEL_CONFIG = {
   'gpt63astra': { displayName: 'GPT-6.3 Astra',     shortName: 'GPT-6.3 Astra', color: '#000d08', order: 9.28, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-12-11' },
   'gpt63astra-high': { displayName: 'GPT-6.3 Astra high', shortName: 'GPT-6.3 Astra hi', color: '#02241a', order: 9.281, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-12-11' },
   'gpt62astra': { displayName: 'GPT-6.2 Astra',     shortName: 'GPT-6.2 Astra', color: '#001a11', order: 9.29, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
+  'gpt62sol': { displayName: 'GPT-6.2 Sol',          shortName: 'GPT-6.2 Sol', color: '#064a31', order: 9.295, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62astra-high': { displayName: 'GPT-6.2 Astra high', shortName: 'GPT-6.2 Astra hi', color: '#03301f', order: 9.291, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62astra-xhigh': { displayName: 'GPT-6.2 Astra xhigh', shortName: 'GPT-6.2 Astra xh', color: '#06452e', order: 9.292, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
-  'gpt62sol': { displayName: 'GPT-6.2 Sol',          shortName: 'GPT-6.2 Sol', color: '#064a31', order: 9.295, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62sol-high': { displayName: 'GPT-6.2 Sol high', shortName: 'GPT-6.2 Sol hi', color: '#0a6342', order: 9.296, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt62sol-xhigh': { displayName: 'GPT-6.2 Sol xhigh', shortName: 'GPT-6.2 Sol xh', color: '#0e7d54', order: 9.297, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-11-17' },
   'gpt6astra': { displayName: 'GPT-6 Astra',          shortName: 'GPT-6 Astra', color: '#012a1c', order: 9.3, icon: VIEWS_BASE + 'model-icons/openai.png', releaseDate: '2026-09-03' },
@@ -160,9 +162,27 @@ const MODEL_CONFIG = {
   'ergo': { displayName: 'Amazon Ergo 1.0', shortName: 'Ergo 1.0', color: '#ff9900', order: 19.45, icon: VIEWS_BASE + 'model-icons/amazon.png', releaseDate: '2026-12-01' },
   'intellect4': { displayName: 'INTELLECT-4 (Prime Agent)', shortName: 'INTELLECT-4', color: '#8568db', order: 19.6, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
   'intellect4-max': { displayName: 'INTELLECT-4 max (Prime Agent)', shortName: 'INTELLECT-4 max', color: '#5c3ec2', order: 19.61, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
-  'intellect4-max-subhigh': { displayName: 'INTELLECT-4 max + subagents (Prime Agent)', shortName: 'INTELLECT-4 max+sub', color: '#3b1fa3', order: 19.62, icon: VIEWS_BASE + 'model-icons/primeintellect.png', releaseDate: '2026-12-18' },
   'laguna':   { displayName: 'Laguna S 2.1',    shortName: 'Laguna S',    color: '#0891b2', order: 19, icon: VIEWS_BASE + 'model-icons/poolside.png', releaseDate: '2026-07-20' },
 };
+
+// Models whose weights are publicly downloadable. Matches a key exactly or any
+// variant of it (`<key>-xhigh`, `glm53-prime`, `kimi31pro-modal`, …). Used by
+// the cost scatter's "Open weights only" toggle.
+const OPEN_WEIGHTS = [
+  'glm', 'glm52', 'glm53', 'glm53flash',
+  'gemma4', 'gptoss120b',
+  'kimi', 'kimi26', 'kimi27', 'kimi3', 'kimi31pro',
+  'deepseek', 'deepseekflash', 'deepseekflash0731',
+  'deepseek41flash', 'deepseek41flash1017', 'deepseek41flash1214',
+  'qwen35', 'qwen38',
+  'mistrallarge4oss', 'musesparkopen', 'nemotron3ultra', 'nemotron35super',
+  'beam', 'laguna', 'inkling', 'inkling2small', 'inkling2mini',
+  'intellect4', 'ergo',
+];
+
+function isOpenWeights(key) {
+  return OPEN_WEIGHTS.some((b) => key === b || key.startsWith(b + '-'));
+}
 
 const SKILL_ORDER = [
   'attack', 'defence', 'strength', 'hitpoints',

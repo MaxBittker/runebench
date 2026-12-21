@@ -6,8 +6,9 @@
  *   - extract-gold-results.ts (gold benchmarks)
  */
 
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { join, basename } from 'path';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, statSync, renameSync } from 'fs';
+import { execSync } from 'child_process';
+import { join, basename, dirname } from 'path';
 import { computeCost } from './pricing';
 
 // XP score normalization: raw server XP ÷ 8 (game speed) ÷ 25 (server xpRate) = real-game XP.
@@ -371,6 +372,59 @@ export function resolveJobDirs(
   }
 
   return dirs;
+}
+
+// ── Video duration (cached ffprobe) ──────────────────────────────
+
+// ffprobe costs ~38ms/call and used to dominate extraction (~64s of ~71s for 30m).
+// Recordings never change once a trial finishes, so durations are cached on disk,
+// keyed by path and invalidated by size/mtime. Lives in jobs/ (gitignored).
+const VIDEO_DURATION_CACHE_PATH = join(import.meta.dir, '..', 'jobs', '.video-duration-cache.json');
+type DurationEntry = { size: number; mtimeMs: number; duration: number | null };
+let durationCache: Record<string, DurationEntry> | null = null;
+let durationCacheDirty = false;
+
+function loadDurationCache(): Record<string, DurationEntry> {
+  if (durationCache) return durationCache;
+  durationCache = {};
+  try { durationCache = JSON.parse(readFileSync(VIDEO_DURATION_CACHE_PATH, 'utf-8')); } catch {}
+  process.on('exit', () => {
+    if (!durationCacheDirty) return;
+    try {
+      mkdirSync(dirname(VIDEO_DURATION_CACHE_PATH), { recursive: true });
+      const tmp = `${VIDEO_DURATION_CACHE_PATH}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify(durationCache));
+      renameSync(tmp, VIDEO_DURATION_CACHE_PATH);
+    } catch {}
+  });
+  return durationCache!;
+}
+
+/** Duration (seconds) of a video file via ffprobe, cached across runs. undefined if missing/unprobeable. */
+export function probeVideoDuration(videoPath: string): number | undefined {
+  let st;
+  try { st = statSync(videoPath); } catch { return undefined; }
+  const cache = loadDurationCache();
+  const hit = cache[videoPath];
+  if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) return hit.duration ?? undefined;
+
+  let duration: number | null = null;
+  let probed = false;
+  try {
+    const out = execSync(
+      `ffprobe -v quiet -show_entries format=duration -of csv=p=0 "${videoPath}"`,
+      { timeout: 5000 },
+    ).toString().trim();
+    probed = true;
+    const d = parseFloat(out);
+    if (!isNaN(d)) duration = d;
+  } catch {}
+  // Only cache when ffprobe actually ran (a timeout / missing binary shouldn't stick).
+  if (probed) {
+    cache[videoPath] = { size: st.size, mtimeMs: st.mtimeMs, duration };
+    durationCacheDirty = true;
+  }
+  return duration ?? undefined;
 }
 
 // ── Output writing ───────────────────────────────────────────────

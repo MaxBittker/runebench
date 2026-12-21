@@ -395,17 +395,6 @@ class PrimeAgentIntellect4Max(PrimeAgentAdapter):
         return "intellect4-max-pa"
 
 
-class PrimeAgentIntellect4MaxSubHigh(PrimeAgentAdapter):
-    """INTELLECT-4 via Prime Agent at max thinking + high subagent effort."""
-
-    _thinking = "max"
-    _subagent_effort = "high"
-
-    @staticmethod
-    def name() -> str:
-        return "intellect4-max-subhigh-pa"
-
-
 def _iso(ms) -> str | None:
     if not ms:
         return None

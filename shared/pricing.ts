@@ -189,11 +189,15 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // ($4/$20, cache read $0.20, cache write $0.375). Launch billing is an
   // introductory half-price promo ($2/$10); the row displays the regular price,
   // like muse12/13. Keep in sync with Gemini4ArgonOpenCode._build_opencode_config.
-  // Gemini 4 Neon (gemini-4-neon, GA 2026-11-18; ran pre-GA as gemini-4-cobalt-eap): standard paid
-  // tier $3/$15, cached input $0.15, implicit caching only (no cache-write charge).
-  'gemini4neon-agy': { input: 3e-6, cachedInput: 0.15e-6, cacheWrite: 3e-6, output: 15e-6 },
   // Gemini 4 Carbon EAP: price unknown — Argon regular card as a stand-in (keep in sync w/ gemini_oc_adapter.py)
   'gemini4carbon-agy-high': { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 }, // Carbon EAP high via agy — Argon card stand-in
+  // Gemini 4 Neon (gemini-4-neon, GA 2026-11-18; ran pre-GA as gemini-4-cobalt-eap):
+  // official standard paid tier $3/$15, cached input $0.15, implicit caching only
+  // (no cache-write charge). The OC2 run's per-step OpenCode cost was computed at
+  // the Argon $4/$20 stand-in — postprocess-costs rescales it (PER_STEP_COST_SCALE).
+  'gemini4neon-agy-high': { input: 3e-6, cachedInput: 0.15e-6, cacheWrite: 3e-6, output: 15e-6 }, // Neon high via agy API-key + proxy
+  'gemini4neon-oc2': { input: 3e-6, cachedInput: 0.15e-6, cacheWrite: 3e-6, output: 15e-6 }, // Neon via OpenCode 2
+  'gemini4neon-agy': { input: 3e-6, cachedInput: 0.15e-6, cacheWrite: 3e-6, output: 15e-6 }, // Neon via agy API-key + proxy
   'gemini4carbon-agy': { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 }, // Carbon EAP via agy subscription — Argon card stand-in
   gemini4carbon:     { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 },
   gemini4argon:      { input: 4e-6, cachedInput: 0.2e-6, cacheWrite: 0.375e-6, output: 20e-6 },
@@ -374,7 +378,6 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // ($0.10/$0.40, cache read $0.01). Keep in sync with agents/prime_agent_adapter.py.
   intellect4:      { input: 0.1e-6,  cachedInput: 0.01e-6, cacheWrite: 0.1e-6,  output: 0.4e-6 },
   'intellect4-max': { input: 0.1e-6, cachedInput: 0.01e-6, cacheWrite: 0.1e-6,  output: 0.4e-6 },
-  'intellect4-max-subhigh': { input: 0.1e-6, cachedInput: 0.01e-6, cacheWrite: 0.1e-6, output: 0.4e-6 },
 };
 
 /** By Harbor model ID (provider/name). Aliased to MODEL_PRICING entries. */
@@ -433,11 +436,12 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'google/gemini-3.6-flash':           'gemini36flash',
   'google/gemini-3.7-flash':           'gemini37flash',
   'openrouter/google/gemini-3.8-flash': 'gemini38flash',
+  'google/gemini-4-cobalt-eap-high':    'gemini4neon-agy-high',
   'google/gemini-4-cobalt-eap':         'gemini4neon-agy',
   'google/gemini-4-neon':               'gemini4neon-agy',
+  'google/gemini-4-carbon-eap':         'gemini4carbon',
   'openrouter/google/gemini-4-argon':   'gemini4argon',
   'google/gemini-helium-high':         'geminihelium-agy',
-  'google/gemini-4-carbon-eap':         'gemini4carbon',
   'google/gemini-4-carbon-medium':      'gemini4carbon-agy',
   'google/gemini-4-carbon-high':        'gemini4carbon-agy-high',
   'reflection/Beam-1.0-501B-A23B':     'beam',
