@@ -4,7 +4,12 @@ cropped to the game viewport, sped up 10x, with the results-site promo
 overlay: bottom gradient, time-synced agent narration, and a
 "<Model> · <Skill>" meta line with the skill icon.
 
-Usage: make-fable-promo-grid.py [model-key]   (default: fable-5)
+Usage: make-fable-promo-grid.py [model-key] [--code]   (default: fable-5)
+
+--code overlays syntax-highlighted code at the top of each tile showing the
+code the agent is currently running (execute_code / Bash / Write), read from
+the trial's agent/trajectory.json and held until the next code call.
+Output gets a -code suffix.
 
 If the recordings have audio (image v41+), it is sped up 10x and the four
 tiles are mixed into one track.
@@ -22,13 +27,38 @@ import sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "fable-5"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MODEL = ARGS[0] if ARGS else "fable-5"
+CODE = "--code" in sys.argv[1:]
 SKILLS = ["firemaking", "hitpoints", "smithing", "mining"]
 SPEED = 10
 TILE_W, TILE_H = 734, 480  # 367x240 viewport crop scaled 2x
 GRAD_H = 185
-WORK = f"/tmp/promo_grid_{MODEL}"
-OUT = os.path.join(ROOT, "results", f"{MODEL}-30m-promo-2x2.mp4")
+SUFFIX = "-code" if CODE else ""
+WORK = f"/tmp/promo_grid_{MODEL}{SUFFIX}"
+OUT = os.path.join(ROOT, "results", f"{MODEL}-30m-promo-2x2{SUFFIX}.mp4")
+
+# code overlay
+CODE_FS = 13
+CODE_LH = 15
+CODE_MAX_LINES = 16
+CODE_COLORS = {  # dracula, as ASS &HBBGGRR&
+    "default": "&HF2F8F8&", "keyword": "&HC679FF&", "string": "&H8CFAF1&",
+    "comment": "&HA47262&", "number": "&HF993BD&", "func": "&H7BFA50&",
+}
+JS_KEYWORDS = set("""
+    await async const let var function return if else for while do break continue
+    new try catch finally throw of in typeof instanceof true false null undefined
+    import export from class this switch case default
+""".split())
+JS_TOKEN = re.compile(
+    r"(?P<comment>//[^\n]*|/\*.*?\*/)"
+    r"|(?P<string>`(?:\\.|[^`\\])*`|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\")"
+    r"|(?P<number>\b\d+(?:\.\d+)?\b)"
+    r"|(?P<ident>[A-Za-z_$][\w$]*)"
+    r"|(?P<other>\s+|.)",
+    re.S,
+)
 
 os.makedirs(WORK, exist_ok=True)
 
@@ -64,6 +94,81 @@ def has_audio(path):
     return "audio" in out
 
 
+def code_escape(text):
+    # libass: \{ \} are literal braces; a zero-width space stops \n, \N, \h
+    # sequences inside code from being read as line breaks / hard spaces.
+    return (text.replace("\\", "\\\u200b").replace("{", "\\{").replace("}", "\\}")
+            .replace(" ", "\\h"))
+
+
+def highlight_js(code):
+    """Tokenize code and return a list of lines, each a list of (kind, text)."""
+    lines = [[]]
+    tokens = list(JS_TOKEN.finditer(code))
+    for i, m in enumerate(tokens):
+        kind = m.lastgroup
+        text = m.group()
+        if kind == "ident":
+            nxt = next((t.group() for t in tokens[i + 1:] if not t.group().isspace()), "")
+            kind = "keyword" if text in JS_KEYWORDS else "func" if nxt == "(" else "default"
+        elif kind == "other":
+            kind = "default"
+        for j, part in enumerate(text.split("\n")):
+            if j > 0:
+                lines.append([])
+            if part:
+                lines[-1].append((kind, part))
+    return lines
+
+
+def code_calls(trial_dir):
+    """(wallclock ts, code, is_js) for each code-running tool call."""
+    path = os.path.join(ROOT, trial_dir, "agent", "trajectory.json")
+    if not os.path.exists(path):
+        return []
+    calls = []
+    for step in json.load(open(path)).get("steps", []):
+        for tc in step.get("tool_calls") or []:
+            name, args = tc["function_name"], tc.get("arguments") or {}
+            if name.endswith("execute_code") and args.get("code"):
+                calls.append((step["timestamp"], args["code"], True))
+            elif name == "Bash" and args.get("command"):
+                calls.append((step["timestamp"], args["command"], False))
+            elif name == "Write" and args.get("content"):
+                calls.append((step["timestamp"], args["content"], args.get("file_path", "").endswith((".ts", ".js"))))
+    return calls
+
+
+def code_events(trial_dir, video_start, end_of_video):
+    calls = code_calls(trial_dir)
+    events = []
+    for i, (ts, code, is_js) in enumerate(calls):
+        start = (parse_ts(ts) - video_start) / SPEED
+        end = (parse_ts(calls[i + 1][0]) - video_start) / SPEED if i + 1 < len(calls) else end_of_video
+        if end <= start:
+            continue
+        code = code.strip("\n").expandtabs(2)
+        body = code.split("\n")
+        indent = min((len(l) - len(l.lstrip(" ")) for l in body if l.strip()), default=0)
+        code = "\n".join(l[indent:] for l in body)
+        lines = highlight_js(code) if is_js else [
+            [("func" if j == 0 else "default", ("$ " if j == 0 else "  ") + l)]
+            for j, l in enumerate(code.split("\n"))
+        ]
+        overflow = len(lines) - CODE_MAX_LINES
+        if overflow > 0:
+            lines = lines[:CODE_MAX_LINES - 1] + [[("comment", f"… +{overflow + 1} more lines")]]
+
+        t0, t1 = ass_time(start), ass_time(end)
+        for j, toks in enumerate(lines):
+            text = "".join(f"{{\\c{CODE_COLORS[k]}}}{code_escape(t)}" for k, t in toks)
+            if text:
+                events.append(
+                    f"Dialogue: 3,{t0},{t1},Code,,0,0,0,,{{\\an7\\pos(14,{10 + j * CODE_LH})}}{text}"
+                )
+    return events
+
+
 def make_ass(skill, entry):
     offset = 0.0
     if entry.get("containerFinishedAt"):
@@ -88,6 +193,7 @@ def make_ass(skill, entry):
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         "Style: Transcript,Helvetica,38,&H0DFFFFFF,&H0DFFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,2,1,18,18,52,1",
         "Style: Meta,Helvetica,19,&H00FFFFFF,&H00FFFFFF,&H4D000000,&H4D000000,1,0,0,0,100,100,0,0,1,0,1,1,52,18,14,1",
+        f"Style: Code,Menlo,{CODE_FS},&H00F2F8F8,&H00F2F8F8,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,1,7,0,0,0,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -114,6 +220,10 @@ def make_ass(skill, entry):
         lines.append(
             f"Dialogue: 1,{ass_time(start)},{ass_time(end)},Transcript,,0,0,0,,{ass_escape(text)}"
         )
+
+    if CODE and entry.get("containerFinishedAt"):
+        video_start = parse_ts(entry["containerFinishedAt"]) - entry["videoDuration"]
+        lines += code_events(entry["trialDir"], video_start, end_of_video)
 
     path = os.path.join(WORK, f"{skill}.ass")
     with open(path, "w") as f:

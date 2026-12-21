@@ -45,3 +45,6 @@ docker/agents.md
 analysis/
 
 export/
+
+# Wrangler local state
+.wrangler/

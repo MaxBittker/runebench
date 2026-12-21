@@ -92,6 +92,17 @@ the agent-writable `/logs/verifier/skill_tracking.json`. Peak windows shorter th
 website alike — `scripts/check-xp-normalization-sync.ts` guards all copies. Background:
 `analysis/tamper/REPORT.md`.
 
+## Leaderboard metric — ⟨ln⟩, never Σ
+
+The board ranks rows by **⟨ln⟩ = mean over the 16 skills of ln(1 + peak XP/min)** (a missing skill
+counts as 0), as computed in `app/components/Heatmap.js`. Any rank, "X beats Y" claim or row
+comparison must use ⟨ln⟩. The sum of peak XP/min (Σ) is NOT the score: one quest-reward burst can
+inflate Σ by thousands while barely moving ⟨ln⟩, and a single zero sinks ⟨ln⟩. Get ranks from:
+
+```bash
+bun scripts/board-rank.ts 'deepseek|opus|fable'   # mirrors Heatmap.js; Σ shown for reference only
+```
+
 ## Extracting results
 
 ```bash
