@@ -53,6 +53,14 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // 5.1), cache read $0.20/M. The fable52 row runs via subscription OAuth, which uses
   // the 1h cache bucket, so cacheWrite is the 1h rate $16/M (2×), not 5-min $10/M.
   fable52:      { input: 8e-6,    cachedInput: 0.2e-6,   cacheWrite: 16e-6,    output: 40e-6 },
+  // Opus 5.6 (claude-opus-5-6, GA 2026-12-21): $4/M input, $20/M output, cache read
+  // $0.20/M, 5m write $5, 1h write $8 (platform.claude.com/docs/en/models/opus-5-6/overview).
+  // Claude rows are priced per request from session logs (computeClaudeCost: real
+  // 5m/1h write split); cacheWrite here is the 1h rate since the rows run via OAuth.
+  opus56:       { input: 4e-6,    cachedInput: 0.2e-6,   cacheWrite: 8e-6,     output: 20e-6 },
+  // Sonnet 5.6 (claude-sonnet-5-6, GA 2026-12-21): $2/M input, $10/M output, cache read
+  // $0.10/M (half of Sonnet 5.5's), 5m write $2.50, 1h write $4. OAuth rows → 1h rate.
+  sonnet56:     { input: 2e-6,    cachedInput: 0.1e-6,   cacheWrite: 4e-6,     output: 10e-6 },
   // Opus 5.5 (claude-opus-5-5, GA 2026-09-22): $4/M input, $20/M output, cache
   // read $0.20/M (0.05×). The opus55 / opus55-xhigh rows are the 2026-09-18
   // pre-GA runs of the same model via subscription OAuth (1h cache bucket), so
@@ -379,6 +387,10 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'anthropic/claude-fable-5':          'fable-5',
   // NOTE: opus5-fast shares this model id — postprocess-costs overrides the
   // pricing key from the job-dir name for '-opus5-fast-' runs.
+  'anthropic/claude-opus-5-6[1m]':     'opus56',
+  'anthropic/claude-opus-5-6':         'opus56',
+  'anthropic/claude-sonnet-5-6[1m]':   'sonnet56',
+  'anthropic/claude-sonnet-5-6':       'sonnet56',
   'anthropic/claude-opus-5-5[1m]':     'opus55',
   'anthropic/claude-opus-5-5':         'opus55',
   'anthropic/claude-opus-5':           'opus5',

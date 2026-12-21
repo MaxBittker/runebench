@@ -24,6 +24,10 @@ const MODEL_CONFIG = {
   'fable51-xhigh': { displayName: 'Claude Fable 5.1 xhigh', shortName: 'Fable 5.1 xh', color: '#a8582a', order: 0.07, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-09-01' },
   'fable-5':   { displayName: 'Claude Fable 5',   shortName: 'Fable 5',    color: '#c2703e', order: 0.1, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-06-09' },
   'fable-5-xhigh': { displayName: 'Claude Fable 5 xhigh', shortName: 'Fable 5 xh', color: '#9c5226', order: 0.12, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-06-09' },
+  // Opus 5.6 (claude-opus-5-6, GA 2026-12-21) — subscription-OAuth runs via scripts/run-claude-oauth-30m.sh.
+  // Base row = Claude Code default effort (medium); -high = one level up.
+  'opus56':    { displayName: 'Claude Opus 5.6', shortName: 'Opus 5.6', color: '#a0662f', order: 0.16, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-12-21' },
+  'opus56-high': { displayName: 'Claude Opus 5.6 high', shortName: 'Opus 5.6 hi', color: '#74481d', order: 0.18, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-12-21' },
   // Opus 5.5 (claude-opus-5-5, GA 2026-09-22) — API-key run via scripts/run-opus55-30m.sh.
   'opus55':    { displayName: 'Claude Opus 5.5', shortName: 'Opus 5.5', color: '#8c5a2b', order: 0.2, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-09-22' },
   'opus55-xhigh': { displayName: 'Claude Opus 5.5 xhigh', shortName: 'Opus 5.5 xh', color: '#6b421c', order: 0.22, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-09-22' },
@@ -38,6 +42,9 @@ const MODEL_CONFIG = {
   'opus47-xhigh': { displayName: 'Claude Opus 4.7 xhigh', shortName: 'Opus 4.7 xh', color: '#4a3320', order: 0.55, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-04-16' },
   'opus':     { displayName: 'Claude Opus 4.6',   shortName: 'Opus 4.6',    color: '#8b7355', order: 1, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-03-13' },
   'opus45':   { displayName: 'Claude Opus 4.5',   shortName: 'Opus 4.5',    color: '#a08060', order: 2, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2025-11-24' },
+  // Sonnet 5.6 (claude-sonnet-5-6, GA 2026-12-21) — subscription-OAuth runs via scripts/run-claude-oauth-30m.sh.
+  'sonnet56': { displayName: 'Claude Sonnet 5.6', shortName: 'Sonnet 5.6',  color: '#ef4444', order: 2.5, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-12-21' },
+  'sonnet56-high': { displayName: 'Claude Sonnet 5.6 high', shortName: 'Sonnet 5.6 hi', color: '#b42323', order: 2.55, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-12-21' },
   // Sonnet 5.5 (claude-sonnet-5-5, GA 2026-09-28) — OpenRouter run via scripts/run-sonnet55-30m.sh.
   'sonnet55': { displayName: 'Claude Sonnet 5.5', shortName: 'Sonnet 5.5',  color: '#dc2626', order: 2.6, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-09-28' },
   'sonnet55-xhigh': { displayName: 'Claude Sonnet 5.5 xhigh', shortName: 'Sonnet 5.5 xh', color: '#991b1b', order: 2.65, icon: VIEWS_BASE + 'model-icons/anthropic.svg', releaseDate: '2026-09-28' },
