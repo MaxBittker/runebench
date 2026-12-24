@@ -28,6 +28,7 @@ const XH_TO_BASE = {
   'gemini35flash-high': 'gemini35flash',
   'haiku55-high': 'haiku55',
   'deepseek41flash1214-max': 'deepseek41flash1214',
+  'kimi32flash-max': 'kimi32flash',
   'intellect4-max': 'intellect4',
 };
 

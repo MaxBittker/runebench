@@ -280,6 +280,8 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   kimi27:       { input: 0.75e-6,   cachedInput: 0.16e-6,  cacheWrite: 0.75e-6,   output: 3.5e-6 }, // kimi-k2.7-code, OpenRouter 2026-06-14
   kimi3:        { input: 3e-6,      cachedInput: 0.3e-6,   cacheWrite: 3e-6,      output: 15e-6 }, // kimi-k3, OpenRouter 2026-07-16 (no cache-write premium listed)
   kimi31pro:    { input: 2e-6,      cachedInput: 0.2e-6,   cacheWrite: 2e-6,      output: 10e-6 }, // k3.1-pro via OpenRouter pinned modal→inference-net (mxfp4); OR list rate (keep in sync w/ kimi31pro_adapter.py)
+  kimi32flash:  { input: 0.3e-6,    cachedInput: 0.006e-6, cacheWrite: 0.3e-6,    output: 1.2e-6 }, // k3.2-flash via Kimi Code subscription ($0 billed); shown at the published API Platform rate, 2026-12-23 (keep in sync w/ kimi32flash_adapter.py)
+  'kimi32flash-max': { input: 0.3e-6, cachedInput: 0.006e-6, cacheWrite: 0.3e-6, output: 1.2e-6 }, // same model + rates, reasoning effort max
   // x-ai/grok-4.7 (endpoint grok-4.7-20260916), OpenRouter 2026-09-21. ≤200k-
   // context rates ($1.60/$4.80 per 1M, cache read $0.40/1M); 2× past 200k input.
   // No cache-write premium listed → cacheWrite = input (inert).
@@ -478,6 +480,7 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'openrouter/moonshotai/kimi-k2.7-code': 'kimi27',
   'openrouter/moonshotai/kimi-k3':     'kimi3',
   'openrouter/moonshotai/kimi-k3.1-pro': 'kimi31pro',
+  'kimi-code-plan-cn/k3.2-flash':     'kimi32flash',
   'openrouter/x-ai/grok-4.7':          'grok47',
   'openrouter/x-ai/grok-4.6':          'grok46',
   'openrouter/x-ai/grok-4.5':          'grok45',

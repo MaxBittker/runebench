@@ -103,6 +103,8 @@ kimi26-opencode|openrouter/moonshotai/kimi-k2.6|kimi26
 kimi27-opencode|openrouter/moonshotai/kimi-k2.7-code|kimi27
 kimi3-opencode|openrouter/moonshotai/kimi-k3|kimi3
 kimi31pro-opencode|openrouter/moonshotai/kimi-k3.1-pro|kimi31pro
+kimi32flash-opencode|kimi-code-plan-cn/k3.2-flash|kimi32flash
+kimi32flash-max-opencode|kimi-code-plan-cn/k3.2-flash|kimi32flash-max
 grok47-opencode|openrouter/x-ai/grok-4.7|grok47
 grok47-xhigh-opencode|openrouter/x-ai/grok-4.7|grok47-xhigh
 grok46-opencode|openrouter/x-ai/grok-4.6|grok46
@@ -290,7 +292,7 @@ for model_name in $SELECTED_MODELS; do
     gemini4neon-agy-high)
       MODEL_EXTRA_ARGS="--ak run_timeout_sec=1800 --ak agy_model=gemini-4-carbon-high --ak rewrite_to=gemini-4-cobalt-eap"
       ;;
-    glm|glm52|glm52-wandb|glm53|glm53-prime|glm53flash|gemma4|gptoss120b|kimi|kimi26|kimi27|kimi3|kimi3-low|kimi31pro|qwen35|qwen3max|qwen37max|qwen38max|qwen38|deepseek|deepseekflash|deepseekflash0731|deepseek41flash|deepseek41flash1017|deepseek41flash1214|deepseek41flash1214-max|mistrallarge4oss|gpt4o|inkling|inkling2small|inkling2mini|laguna|beam|musesparkopen|nemotron3ultra|nemotron35super|hy4preview|ergo|intellect4|intellect4-max|gemini4carbon|geminihelium-agy|gemini4argon|gemini4carbon-agy|gemini4carbon-agy-high|gemini4neon-oc2|gemini38flash|gemini37flash|gemini36flash|gemini35flashlite)
+    glm|glm52|glm52-wandb|glm53|glm53-prime|glm53flash|gemma4|gptoss120b|kimi|kimi26|kimi27|kimi3|kimi3-low|kimi31pro|kimi32flash|kimi32flash-max|qwen35|qwen3max|qwen37max|qwen38max|qwen38|deepseek|deepseekflash|deepseekflash0731|deepseek41flash|deepseek41flash1017|deepseek41flash1214|deepseek41flash1214-max|mistrallarge4oss|gpt4o|inkling|inkling2small|inkling2mini|laguna|beam|musesparkopen|nemotron3ultra|nemotron35super|hy4preview|ergo|intellect4|intellect4-max|gemini4carbon|geminihelium-agy|gemini4argon|gemini4carbon-agy|gemini4carbon-agy-high|gemini4neon-oc2|gemini38flash|gemini37flash|gemini36flash|gemini35flashlite)
       MODEL_EXTRA_ARGS="--ak run_timeout_sec=1800"
       ;;
     grok47|grok47-xhigh|grok46|grok46-medium|grok46-xhigh|grok45|grok45-medium|grok43|muse|muse12|muse13|musewonder|musewonder-meta|museember)

@@ -125,6 +125,8 @@ const MODEL_CONFIG = {
   'kimi27':   { displayName: 'Kimi K2.7 Code',    shortName: 'Kimi K2.7',   color: '#023e8a', order: 12.6, icon: VIEWS_BASE + 'model-icons/kimi.png', releaseDate: '2026-06-12' },
   'kimi3':    { displayName: 'Kimi K3',           shortName: 'Kimi K3',     color: '#03045e', order: 12.7, icon: VIEWS_BASE + 'model-icons/kimi.png', releaseDate: '2026-07-16' },
   'kimi31pro': { displayName: 'Kimi K3.1 Pro',   shortName: 'Kimi K3.1 Pro', color: '#0077b6', order: 12.8, icon: VIEWS_BASE + 'model-icons/kimi.png', releaseDate: '2026-10-23' },
+  'kimi32flash': { displayName: 'Kimi K3.2 Flash', shortName: 'K3.2 Flash', color: '#48cae4', order: 12.81, icon: VIEWS_BASE + 'model-icons/kimi.png', releaseDate: '2026-12-22' },
+  'kimi32flash-max': { displayName: 'Kimi K3.2 Flash max', shortName: 'K3.2 Flash max', color: '#0096c7', order: 12.811, icon: VIEWS_BASE + 'model-icons/kimi.png', releaseDate: '2026-12-22' },
   'deepseek': { displayName: 'DeepSeek V4 Pro',   shortName: 'DeepSeek V4', color: '#4d6bfe', order: 12.8, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-04-24' },
   'deepseekflash': { displayName: 'DeepSeek V4 Flash', shortName: 'DS V4 Flash', color: '#8fa3ff', order: 12.85, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-04-24' },
   'deepseekflash0731': { displayName: 'DeepSeek V4 Flash 0731', shortName: 'DS Flash 0731', color: '#6b85f0', order: 12.86, icon: VIEWS_BASE + 'model-icons/deepseek.png', releaseDate: '2026-07-31' },
@@ -172,6 +174,7 @@ const OPEN_WEIGHTS = [
   'glm', 'glm52', 'glm53', 'glm53flash',
   'gemma4', 'gptoss120b',
   'kimi', 'kimi26', 'kimi27', 'kimi3', 'kimi31pro',
+  'kimi32flash', // weights not public (as of 2026-12-24); counted as open by choice
   'deepseek', 'deepseekflash', 'deepseekflash0731',
   'deepseek41flash', 'deepseek41flash1017', 'deepseek41flash1214',
   'qwen35', 'qwen38',
