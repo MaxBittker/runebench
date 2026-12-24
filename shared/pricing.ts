@@ -251,6 +251,10 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // AkashML bf16 ($0.45/$3.20), both tool-capable. No cache-write premium →
   // cacheWrite = input (inert).
   qwen38:       { input: 0.45e-6,    cachedInput: 0.05e-6,  cacheWrite: 0.45e-6,   output: 3.2e-6 },
+  // Qwen4, OpenRouter pinned to first-party Alibaba, 2026-12-24. Max is shown at list
+  // price (OpenRouter had a 5% discount). Keep in sync with agents/qwen4_adapter.py.
+  qwen4max:     { input: 1.5e-6,     cachedInput: 0.075e-6, cacheWrite: 1.875e-6,  output: 4.5e-6 },
+  'qwen4-35b':  { input: 0.06e-6,    cachedInput: 0.003e-6, cacheWrite: 0.075e-6,  output: 0.36e-6 },
   deepseek:     { input: 0.435e-6,  cachedInput: 0.003625e-6, cacheWrite: 0.435e-6, output: 0.87e-6 }, // deepseek-v4-pro
   // deepseek-v4-flash, OpenRouter 2026-07-21. No cache-write premium → cacheWrite = input (inert).
   deepseekflash: { input: 0.0938e-6, cachedInput: 0.01876e-6, cacheWrite: 0.0938e-6, output: 0.1876e-6 },
@@ -468,6 +472,8 @@ export const HARBOR_MODEL_PRICING: Record<string, string> = {
   'openrouter/qwen/qwen3.7-max':       'qwen37max',
   'openrouter/qwen/qwen3.8-max':       'qwen38max',
   'openrouter/qwen/qwen3.8-27b':       'qwen38',
+  'openrouter/qwen/qwen4-max':         'qwen4max',
+  'openrouter/qwen/qwen4-35b-a3b':     'qwen4-35b',
   'openrouter/deepseek/deepseek-v4-pro': 'deepseek',
   'openrouter/deepseek/deepseek-v4-flash': 'deepseekflash',
   'openrouter/deepseek/deepseek-v4-flash-0731': 'deepseekflash0731',

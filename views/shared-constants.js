@@ -139,6 +139,8 @@ const MODEL_CONFIG = {
   'qwen37max': { displayName: 'Qwen3.7 Max',    shortName: 'Qwen3.7 Max', color: '#4f46e5', order: 15.5, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-05-21' },
   'qwen38max': { displayName: 'Qwen3.8 Max',    shortName: 'Qwen3.8 Max', color: '#3730a3', order: 15.6, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-08-03' },
   'qwen38':   { displayName: 'Qwen3.8 27B',     shortName: 'Qwen3.8 27B', color: '#6366f1', order: 15.65, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-08-14' },
+  'qwen4max': { displayName: 'Qwen4 Max',       shortName: 'Qwen4 Max',   color: '#312e81', order: 15.7, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-11-15' },
+  'qwen4-35b': { displayName: 'Qwen4 35B A3B',  shortName: 'Qwen4 35B',   color: '#7c83f7', order: 15.75, icon: VIEWS_BASE + 'model-icons/qwen.webp', releaseDate: '2026-12-03' },
   'grok47':   { displayName: 'Grok 4.7',        shortName: 'Grok 4.7',    color: '#000000', order: 15.85, icon: VIEWS_BASE + 'model-icons/xai.svg', releaseDate: '2026-09-16' },
   'grok47-xhigh': { displayName: 'Grok 4.7 xhigh', shortName: 'Grok 4.7 xhigh', color: '#2b2b2b', order: 15.86, icon: VIEWS_BASE + 'model-icons/xai.svg', releaseDate: '2026-09-16' },
   'grok46':   { displayName: 'Grok 4.6',        shortName: 'Grok 4.6',    color: '#000000', order: 15.9, icon: VIEWS_BASE + 'model-icons/xai.svg', releaseDate: '2026-08-10' },
@@ -177,7 +179,7 @@ const OPEN_WEIGHTS = [
   'kimi32flash', // weights not public (as of 2026-12-24); counted as open by choice
   'deepseek', 'deepseekflash', 'deepseekflash0731',
   'deepseek41flash', 'deepseek41flash1017', 'deepseek41flash1214',
-  'qwen35', 'qwen38',
+  'qwen35', 'qwen38', 'qwen4-35b',
   'mistrallarge4oss', 'musesparkopen', 'nemotron3ultra', 'nemotron35super',
   'beam', 'laguna', 'inkling', 'inkling2small', 'inkling2mini',
   'intellect4', 'ergo',
