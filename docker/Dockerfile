@@ -97,6 +97,29 @@ RUN curl -fsSL https://claude.ai/install.sh | bash \
     && ln -sf /opt/claude/versions/* /usr/local/bin/claude \
     && chmod -R a+rX /opt/claude
 
+# Pre-install Node 22 + OpenCode 1.x CLI so OpenCode trials skip the per-trial
+# NVM + Node + npm download (~16s, ~328 MB). Installed into /opt (not /root) so
+# the non-root agent user can execute it; OpenCode 2.x (agents/opencode2_adapter.py)
+# installs into /opt/node24 and re-points /usr/local/bin/opencode cleanly.
+ARG NODE_VERSION=v22.24.0
+RUN set -eu \
+    && ARCH="$(uname -m)" \
+    && case "$ARCH" in \
+         x86_64) NODE_ARCH=x64 ;; \
+         aarch64|arm64) NODE_ARCH=arm64 ;; \
+         *) echo "FATAL: unsupported arch: $ARCH" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz" \
+       | tar -xz -C /opt \
+    && mv "/opt/node-${NODE_VERSION}-linux-${NODE_ARCH}" /opt/node22 \
+    && PATH="/opt/node22/bin:$PATH" npm install -g --no-audit --no-fund opencode-ai@1 \
+    && PATH="/opt/node22/bin:$PATH" npm cache clean --force \
+    && rm -rf /root/.npm \
+    && chown -R root:root /opt/node22 \
+    && chmod -R a+rX /opt/node22 \
+    && ln -sf /opt/node22/bin/node /opt/node22/bin/npm /opt/node22/bin/npx /opt/node22/bin/opencode /usr/local/bin/ \
+    && opencode --version
+
 # Copy entrypoint and helper scripts
 COPY entrypoint.sh /entrypoint.sh
 COPY launch-bot.ts /app/server/gateway/launch-bot.ts
@@ -197,11 +220,40 @@ RUN useradd -m -u 1000 -s /bin/bash agent \
     && { for f in /app/opencode.json /app/.claude /app/.codex /app/.gemini; do [ -e "$f" ] && chown -R agent:agent "$f"; done; true; } \
     && chmod -R o-w /app/server /app/sdk /app/mcp /app/benchmark \
     && mkdir -p /app/server/engine/data/players/main && chmod 700 /app/server/engine/data/players \
-    && su agent -c 'bash -lc "command -v bun && bun --version && command -v claude"' \
+    && su agent -c 'bash -lc "command -v bun && bun --version && command -v claude && command -v opencode && opencode --version"' \
     && su agent -c 'touch /app/benchmark/shared/x 2>/dev/null && echo FATAL: agent can write /app/benchmark && exit 1 || true' \
     && su agent -c 'touch /app/server/engine/data/players/main/x 2>/dev/null && echo FATAL: agent can write saves && exit 1 || true' \
     && su agent -c 'touch /app/probe.ts && rm /app/probe.ts' \
     && su agent -c 'touch /app/bots/agent/probe.ts && rm /app/bots/agent/probe.ts' \
     && su agent -c 'cp /app/opencode.json /app/.opencode.probe && mv -f /app/.opencode.probe /app/opencode.json'
+
+# Pre-warm OpenCode 1.x's per-user plugin cache for user `agent`.
+# On a fresh container, opencode 1.x forks an in-process @npmcli/arborist install
+# of `@opencode-ai/plugin@<version>` into ~/.config/opencode on startup (~27 MB
+# download, ~550 MB disk writes, ~1.26 GiB peak RSS, ~56s turn-1 CPU stall).
+# OpenCode's Npm.checkDirty() checks node_modules + package.json + package-lock.json
+# (lockfileVersion 2/3, so `npm install` — not `bun install`) and short-circuits
+# when all declared deps are locked. Zero staleness risk: the version is pinned to
+# the baked `opencode --version`.
+# Note: OPENCODE_DISABLE_MODELS_FETCH is intentionally NOT set (and models.json is
+# not baked) so newly added models.dev entries work without rebuilding the image.
+RUN su -l -s /bin/bash agent -c ' \
+        set -eu; \
+        VER="$(opencode --version | tr -d "[:space:]")"; \
+        test -n "$VER" || { echo "FATAL: empty opencode --version" >&2; exit 1; }; \
+        mkdir -p /home/agent/.config/opencode; \
+        cd /home/agent/.config/opencode; \
+        printf "{\n  \"dependencies\": {\n    \"@opencode-ai/plugin\": \"%s\"\n  }\n}\n" "$VER" > package.json; \
+        printf "node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore\n" > .gitignore; \
+        npm install --no-audit --no-fund --ignore-scripts; \
+        rm -rf /home/agent/.npm \
+    ' \
+    && test -f /home/agent/.config/opencode/node_modules/@opencode-ai/plugin/package.json \
+    && node -e 'const l = require("/home/agent/.config/opencode/package-lock.json"); if (!l.packages?.[""]?.dependencies?.["@opencode-ai/plugin"]) { console.error("FATAL: @opencode-ai/plugin not locked in package-lock.json"); process.exit(1); }'
+
+# Disable background CLI update checks and on-demand LSP binary downloads inside
+# ephemeral benchmark containers.
+ENV OPENCODE_DISABLE_AUTOUPDATE=true
+ENV OPENCODE_DISABLE_LSP_DOWNLOAD=true
 
 ENTRYPOINT ["/entrypoint.sh"]
